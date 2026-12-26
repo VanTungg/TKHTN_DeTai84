@@ -1,0 +1,109 @@
+% =============================================================================
+% PHỤ LỤC A: ĐẶC TẢ THANH GHI AXI4-LITE CỦA KHỐI IP dtree_ip
+% =============================================================================
+\newpage
+\section{Đặc tả bản đồ thanh ghi AXI4-Lite của khối \texttt{dtree\_ip}}
+
+Khối \texttt{dtree\_ip} sử dụng không gian địa chỉ 7\,bit (\texttt{0x00..0x7F}, độ rộng bus 32\,bit, địa chỉ cơ sở trong SoC là \texttt{0x0002\_0000}). Bảng~\ref{tab:app_regmap} và Bảng~\ref{tab:app_bitfields} đặc tả chi tiết toàn bộ các thanh ghi và trường bit điều khiển -- trạng thái -- kết quả.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}llllX@{}}
+\toprule
+\textbf{Offset} & \textbf{Thanh ghi} & \textbf{Quyền} & \textbf{Reset} & \textbf{Chức năng} \\
+\midrule
+\texttt{0x00} & \texttt{CTRL} & R/W & \texttt{0x0000\_0000} & Điều khiển khởi chạy (\texttt{START}), reset mềm (\texttt{SOFT\_RST}) và bật ngắt (\texttt{IRQ\_EN}) \\
+\texttt{0x04} & \texttt{STATUS} & R/W1C & \texttt{0x0000\_0000} & Theo dõi cờ \texttt{BUSY}, \texttt{DONE}, \texttt{ERR} và mã lỗi \texttt{ERR\_CODE[1:0]} \\
+\texttt{0x08} & \texttt{FEAT\_0} & R/W & \texttt{0x0000\_0000} & 4 đặc trưng \texttt{int8} đầu: \texttt{\{x[3], x[2], x[1], x[0]\}} (khóa ghi khi \texttt{BUSY=1}) \\
+\texttt{0x0C} & \texttt{FEAT\_1} & R/W & \texttt{0x0000\_0000} & 4 đặc trưng \texttt{int8} sau: \texttt{\{x[7], x[6], x[5], x[4]\}} (khóa ghi khi \texttt{BUSY=1}) \\
+\texttt{0x10} & \texttt{RESULT} & RO & \texttt{0x0000\_0000} & Kết quả phân loại: \texttt{CLASS}, \texttt{STEPS}, \texttt{LEAF\_IDX}, \texttt{CYCLES} \\
+\texttt{0x14} & \texttt{VERSION} & RO & \texttt{0x4454\_0084} & Mã nhận dạng cố định (\texttt{"DT"} = \texttt{0x4454}, Đề tài \texttt{84} = \texttt{0x0084}) \\
+\texttt{0x40..0x78} & \texttt{NODE\_MEM[0..14]} & R/W & \texttt{0x0000\_0000} & Cửa sổ ánh xạ trực tiếp 15 nút 32-bit (\texttt{0x40 + 4*i}; khóa ghi khi \texttt{BUSY=1}) \\
+\bottomrule
+\end{tabularx}
+\caption{Bản đồ thanh ghi AXI4-Lite của khối \texttt{dtree\_ip}}
+\label{tab:app_regmap}
+\end{table}
+
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}llllX@{}}
+\toprule
+\textbf{Thanh ghi} & \textbf{Bit} & \textbf{Tên trường} & \textbf{Kiểu} & \textbf{Mô tả chi tiết} \\
+\midrule
+\multirow{3}{*}{\texttt{CTRL (0x00)}}
+  & \texttt{[0]} & \texttt{START} & W1P & Ghi \texttt{1} phát xung đơn chu kỳ bắt đầu duyệt cây (tự xóa về \texttt{0}) \\
+  & \texttt{[1]} & \texttt{SOFT\_RST} & W1P & Ghi \texttt{1} reset FSM và thanh ghi kết quả, giữ nguyên \texttt{NODE\_MEM[0..14]} \\
+  & \texttt{[2]} & \texttt{IRQ\_EN} & R/W & \texttt{1}: cho phép phát tín hiệu ngắt mức cao \texttt{irq = irq\_en \& done} \\
+\midrule
+\multirow{4}{*}{\texttt{STATUS (0x04)}}
+  & \texttt{[0]} & \texttt{BUSY} & RO & \texttt{1}: lõi đang duyệt cây (\texttt{core\_busy | start\_pulse\_reg}) \\
+  & \texttt{[1]} & \texttt{DONE} & R/W1C & \texttt{1}: hoàn tất suy luận; ghi \texttt{1} để xóa cờ và hạ tín hiệu \texttt{irq} \\
+  & \texttt{[2]} & \texttt{ERR} & R/W1C & \texttt{1}: phát hiện lỗi bảo vệ phần cứng; ghi \texttt{1} để xóa cờ lỗi \\
+  & \texttt{[4:3]} & \texttt{ERR\_CODE} & RO & \texttt{2'b00}: OK; \texttt{2'b01}: \texttt{IDX\_OOB} ($\ge 15$); \texttt{2'b10}: \texttt{MAX\_DEPTH} (vòng lặp) \\
+\midrule
+\multirow{4}{*}{\texttt{RESULT (0x10)}}
+  & \texttt{[3:0]} & \texttt{CLASS} & RO & Nhãn lớp dự đoán ($0..15$); bằng \texttt{0} khi \texttt{ERR = 1} \\
+  & \texttt{[6:4]} & \texttt{STEPS} & RO & Số phép so sánh đã thực hiện ($0..4$) \\
+  & \texttt{[11:8]} & \texttt{LEAF\_IDX} & RO & Chỉ số nút lá dừng ($0..14$, hoặc \texttt{15} khi \texttt{IDX\_OOB}) \\
+  & \texttt{[19:16]} & \texttt{CYCLES} & RO & Số chu kỳ xử lý của lõi \texttt{dtree\_core} ($1..5$ chu kỳ) \\
+\bottomrule
+\end{tabularx}
+\caption{Chi tiết các trường bit của thanh ghi \texttt{CTRL}, \texttt{STATUS} và \texttt{RESULT}}
+\label{tab:app_bitfields}
+\end{table}
+
+% =============================================================================
+% PHỤ LỤC B: LỆNH HUẤN LUYỆN, MÔ PHỎNG, BUILD VÀ CHẠY THỰC NGHIỆM
+% =============================================================================
+\newpage
+\section{Lệnh huấn luyện, mô phỏng, build và chạy thực nghiệm}
+
+\noindent Thực thi từ thư mục gốc \verb|C:\Users\ACER\Downloads\HeThongNhung\DeTai84| trong Windows PowerShell theo 5 bước:
+
+\begin{enumerate}
+  \item \textbf{Huấn luyện cây \texttt{int8}, đối chiếu Golden Model và sinh vector kiểm thử / tệp tiêu đề C:}
+\begin{lstlisting}[style=cmdbox]
+python .\python\hw_golden_model.py
+python .\python\train_and_export.py
+python .\python\serial_demo.py --mock --batch
+\end{lstlisting}
+  \item \textbf{Chạy mô phỏng tự động trên Vivado XSim~2025.2 (\texttt{tb\_dtree\_core} và \texttt{tb\_dtree\_axi\_ip}):}
+\begin{lstlisting}[style=cmdbox]
+.\scripts\run_xsim.bat
+\end{lstlisting}
+  \item \textbf{Đóng gói Custom IP, xây dựng MicroBlaze SoC (\texttt{.bit}/\texttt{.xsa}) và biên dịch firmware Vitis:}
+\begin{lstlisting}[style=cmdbox]
+vivado -mode batch -source .\scripts\package_dtree_ip.tcl
+vivado -mode batch -source .\scripts\build_soc.tcl
+.\scripts\build_vitis.bat
+\end{lstlisting}
+  \item \textbf{Nạp bitstream và firmware \texttt{dtree\_app.elf} lên kit Digilent Arty A7-35T qua JTAG:}
+\begin{lstlisting}[style=cmdbox]
+.\scripts\program_arty35.bat
+\end{lstlisting}
+  \item \textbf{Kết nối cổng UART \texttt{COM13} (115.200\,bps) và kiểm chứng nạp nóng mô hình Wine từ PC:}
+\begin{lstlisting}[style=cmdbox]
+python .\python\serial_demo.py --port COM13 --upload-model wine
+\end{lstlisting}
+\end{enumerate}
+
+% =============================================================================
+% PHỤ LỤC C: MÃ NGUỒN CỐT LÕI CỦA HỆ THỐNG
+% =============================================================================
+\newpage
+\section{Mã nguồn cốt lõi của hệ thống}
+
+Phụ lục này trích chọn các đoạn mã xử lý trọng tâm của khối IP \texttt{dtree\_ip} và trình điều khiển phần cứng (đã lược bỏ chú thích nguồn, phần khai báo cổng/reset lặp lại cùng các tệp \texttt{dtree\_ip.v}, \texttt{dtree\_driver.h} và \texttt{arty\_a7\_35t.xdc} vốn đã đặc tả đầy đủ tại Bảng~\ref{tab:pinmap}, Mục~IV.2 và Phụ lục~A).
+
+\subsection*{1. Datapath số nguyên \texttt{int8} và FSM duyệt cây (\texttt{dtree\_core.v})}
+\lstinputlisting[style=verilogstyle]{code_clean/dtree_core_snippet.v}
+
+\subsection*{2. Bắt tay AXI4-Lite tách \texttt{AW/W} và che trễ \texttt{STATUS} (\texttt{dtree\_axi\_lite.v})}
+\lstinputlisting[style=verilogstyle]{code_clean/dtree_axi_lite_hs.v}
+\lstinputlisting[style=verilogstyle]{code_clean/dtree_axi_lite_rw.v}
+
+\subsection*{3. Hàm gọi suy luận phần cứng trên MicroBlaze (\texttt{dtree\_driver.c})}
+\lstinputlisting[style=cstyle]{code_clean/dtree_driver_snippet.c}

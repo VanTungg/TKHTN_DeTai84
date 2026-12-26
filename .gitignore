@@ -1,0 +1,60 @@
+# System & OS temporary files
+dfx_runtime.txt
+**/dfx_runtime.txt
+.DS_Store
+Thumbs.db
+
+# Python cache
+python/__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+
+# Vivado XSIM build & runtime artifacts
+sim/.Xil/
+sim/xsim.dir/
+sim/*.wdb
+sim/*.log
+sim/*.jou
+sim/*.pb
+sim/*.str
+
+# LaTeX intermediate build files (keep .tex, sections, ref, figures, .pdf)
+docs/report/*.aux
+docs/report/*.bbl
+docs/report/*.blg
+docs/report/*.lof
+docs/report/*.log
+docs/report/*.lot
+docs/report/*.out
+docs/report/*.toc
+docs/report/*.synctex.gz
+
+# Unreferenced raw screenshots, legacy guide & unused full-source copies in report
+image/
+docs/architecture_and_guide.md
+docs/report/code_clean/dtree_core.v
+docs/report/code_clean/dtree_axi_lite.v
+docs/report/code_clean/dtree_ip.v
+docs/report/code_clean/dtree_driver.h
+docs/report/code_clean/dtree_driver.c
+docs/report/code_clean/arty_a7_35t.xdc
+
+# Vivado build directory (exclude cache, keep final bitstream & impl reports)
+dtree_soc/*
+!dtree_soc/dtree_soc.runs/
+dtree_soc/dtree_soc.runs/*
+!dtree_soc/dtree_soc.runs/impl_1/
+dtree_soc/dtree_soc.runs/impl_1/*
+!dtree_soc/dtree_soc.runs/impl_1/design_1_wrapper.bit
+!dtree_soc/dtree_soc.runs/impl_1/design_1_wrapper_power_routed.rpt
+!dtree_soc/dtree_soc.runs/impl_1/design_1_wrapper_drc_routed.rpt
+!dtree_soc/dtree_soc.runs/impl_1/design_1_wrapper_route_status.rpt
+
+# Vitis workspace (exclude build cache, keep final compiled ELF binary)
+vitis_ws/*
+!vitis_ws/dtree_app/
+vitis_ws/dtree_app/*
+!vitis_ws/dtree_app/build/
+vitis_ws/dtree_app/build/*
+!vitis_ws/dtree_app/build/dtree_app.elf

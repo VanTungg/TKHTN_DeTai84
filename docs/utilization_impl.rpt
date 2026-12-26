@@ -1,0 +1,45 @@
+Copyright 1986-2022 Xilinx, Inc. All Rights Reserved. Copyright 2022-2025 Advanced Micro Devices, Inc. All Rights Reserved.
+-----------------------------------------------------------------------------------------------------------------------------------------------
+| Tool Version : Vivado v.2025.2 (win64) Build 6299465 Fri Nov 14 19:35:11 GMT 2025
+| Date         : Sun Dec 13 16:18:29 2026
+| Host         : VanTung running 64-bit major release  (build 9200)
+| Command      : report_utilization -hierarchical -hierarchical_depth 3 -file C:/Users/ACER/DOWNLO~1/HETHON~1/TI84~1/docs/utilization_impl.rpt
+| Design       : design_1_wrapper
+| Device       : xc7a35ticsg324-1L
+| Speed File   : -1L
+| Design State : Routed
+-----------------------------------------------------------------------------------------------------------------------------------------------
+
+Utilization Design Information
+
+Table of Contents
+-----------------
+1. Utilization by Hierarchy
+
+1. Utilization by Hierarchy
+---------------------------
+
++-----------------------------+---------------------------------------------+------------+------------+---------+------+------+--------+--------+------------+
+|           Instance          |                    Module                   | Total LUTs | Logic LUTs | LUTRAMs | SRLs |  FFs | RAMB36 | RAMB18 | DSP Blocks |
++-----------------------------+---------------------------------------------+------------+------------+---------+------+------+--------+--------+------------+
+| design_1_wrapper            |                                       (top) |       2260 |       2122 |      64 |   74 | 2320 |     32 |      0 |          0 |
+|   (design_1_wrapper)        |                                       (top) |          0 |          0 |       0 |    0 |    0 |      0 |      0 |          0 |
+|   design_1_i                |                                    design_1 |       2260 |       2122 |      64 |   74 | 2320 |     32 |      0 |          0 |
+|     microblaze_0_axi_periph |          design_1_microblaze_0_axi_periph_0 |        130 |        130 |       0 |    0 |  120 |      0 |      0 |          0 |
+|       xbar                  | design_1_microblaze_0_axi_periph_imp_xbar_0 |        130 |        130 |       0 |    0 |  120 |      0 |      0 |          0 |
+|     axi_gpio_0              |                       design_1_axi_gpio_0_0 |         43 |         43 |       0 |    0 |   96 |      0 |      0 |          0 |
+|       U0                    |              design_1_axi_gpio_0_0_axi_gpio |         43 |         43 |       0 |    0 |   96 |      0 |      0 |          0 |
+|     axi_timer_0             |                      design_1_axi_timer_0_0 |        289 |        289 |       0 |    0 |  240 |      0 |      0 |          0 |
+|       U0                    |            design_1_axi_timer_0_0_axi_timer |        289 |        289 |       0 |    0 |  240 |      0 |      0 |          0 |
+|     axi_uartlite_0          |                   design_1_axi_uartlite_0_0 |         86 |         76 |       0 |   10 |  105 |      0 |      0 |          0 |
+|       U0                    |      design_1_axi_uartlite_0_0_axi_uartlite |         86 |         76 |       0 |   10 |  105 |      0 |      0 |          0 |
+|     dtree_ip_0              |                       design_1_dtree_ip_0_0 |        511 |        511 |       0 |    0 |  662 |      0 |      0 |          0 |
+|       inst                  |              design_1_dtree_ip_0_0_dtree_ip |        511 |        511 |       0 |    0 |  662 |      0 |      0 |          0 |
+|     mdm_1                   |                            design_1_mdm_1_0 |         93 |         86 |       0 |    7 |  110 |      0 |      0 |          0 |
+|       U0                    |                        design_1_mdm_1_0_MDM |         93 |         86 |       0 |    7 |  110 |      0 |      0 |          0 |
+|     microblaze_0            |                     design_1_microblaze_0_0 |       1049 |        931 |      64 |   54 |  935 |      0 |      0 |          0 |
+|       U0                    |          design_1_microblaze_0_0_MicroBlaze |       1049 |        931 |      64 |   54 |  935 |      0 |      0 |          0 |
++-----------------------------+---------------------------------------------+------------+------------+---------+------+------+--------+--------+------------+
+* Note: The sum of lower-level cells may be larger than their parent cells total, due to cross-hierarchy LUT combining
+
+

@@ -1,0 +1,66 @@
+% =============================================================================
+% PHẦN 3: MÔ PHỎNG VÀ KIỂM TRA
+% =============================================================================
+\section{Mô phỏng và kiểm tra}
+
+\subsection{Phương pháp kiểm chứng tự động ba tầng}
+
+Để bảo đảm tính đúng đắn tuyệt đối từng bit trước khi tổng hợp xuống FPGA, thiết kế áp dụng quy trình kiểm chứng tự động ba tầng liên thông từ mức thuật toán đến giao diện bus AXI4-Lite:
+\begin{enumerate}
+  \item \textbf{Tầng 1 -- Golden Model Python (\nolinkurl{python/hw_golden_model.py}):} Cài đặt trình mô phỏng chính xác từng bit và số chu kỳ theo đúng logic FSM của \texttt{dtree\_core.v}. Quá trình huấn luyện trong \texttt{train\_and\_export.py} tự kiểm tra chéo và xuất các tệp vector nhị phân thập lục phân trong \nolinkurl{sim/vectors/} (\texttt{\{iris,wine\}\_\{nodes,feat0,feat1,expected\}.mem}).
+  \item \textbf{Tầng 2 -- Kiểm thử đơn vị lõi RTL (\nolinkurl{sim/tb_dtree_core.v}):} Chạy trên Vivado XSim~v2025.2 với 13 ca kiểm thử tự kiểm tra (\texttt{test\_count = 13}) cùng bước kiểm tra \texttt{soft\_rst}, bao phủ toàn bộ các biên số nguyên bù hai 8-bit, điều kiện \texttt{<=}, kênh đặc trưng \texttt{x[4..7]}, cây lệch đạt tối đa độ sâu 4 và tiêm lỗi phần cứng.
+  \item \textbf{Tầng 3 -- Kiểm thử toàn khối IP qua AXI4-Lite (\nolinkurl{sim/tb_dtree_axi_ip.v}):} Chạy trên Vivado XSim~v2025.2 bằng master AXI4-Lite tự động kiểm tra đủ ba chế độ bắt tay ghi, mặt nạ \texttt{WSTRB[3:0]}, đọc ngược bảng nút, ngắt \texttt{IRQ}/W1C và đối chiếu toàn bộ 150 mẫu UCI Iris cùng 178 mẫu UCI Wine nạp nóng không qua reset.
+\end{enumerate}
+
+Toàn bộ cả hai testbench chạy tự động qua tập lệnh \nolinkurl{scripts/run_xsim.bat} đều đạt \textbf{0 lỗi}, tổng hợp chính xác theo mã nguồn testbench tại Bảng~\ref{tab:xsim_summary}.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}llXc@{}}
+\toprule
+\textbf{Testbench / Nhóm ca} & \textbf{Thời lượng} & \textbf{Nội dung kiểm chứng tự động (xác minh từ mã nguồn testbench)} & \textbf{Kết quả} \\
+\midrule
+\texttt{tb\_dtree\_core} (Ca 1) & 1.026\,ns & Nút gốc là nút lá (\texttt{depth=0}, \texttt{class=5}, \texttt{steps=0}, \texttt{cycles=1}), kiểm tra \texttt{led\_out = 4'b1101} và \texttt{irq = 1} & Đạt \\
+\texttt{tb\_dtree\_core} (Ca 2--9) & (13 ca & 8 ca biên có dấu \texttt{int8}: ngưỡng \texttt{-128} (\texttt{-128}, \texttt{-127}, \texttt{+127}); ngưỡng \texttt{-1} (\texttt{-1}, \texttt{0}); kênh \texttt{x[7]} ngưỡng \texttt{+126} (\texttt{+126}, \texttt{+127}, \texttt{-128}) & Đạt \\
+\texttt{tb\_dtree\_core} (Ca 10--11) & + kiểm tra & Cây lệch sâu 4 chạy trên \texttt{x[4..7]} tới nút lá \texttt{leaf=14} (\texttt{cls=7}) và \texttt{leaf=7} (\texttt{cls=4}), \texttt{steps=4}, \texttt{cycles=5} & Đạt \\
+\texttt{tb\_dtree\_core} (Ca 12--13) & \texttt{soft\_rst}) & Tiêm vòng lặp \texttt{0->1->0} (\texttt{err\_code=2}, kiểm tra \texttt{led\_out[3]=0}), vượt biên \texttt{idx=15} (\texttt{err\_code=1}) và kiểm tra \texttt{soft\_rst} xóa sạch cờ trạng thái & 13/13 PASS \\
+\midrule
+\texttt{tb\_dtree\_axi\_ip} (Pha 1--2) & 67.720\,ns & Đọc \texttt{VERSION = 0x44540084}; kiểm tra 3 chế độ bắt tay \texttt{AW+W}, \texttt{AW} trước \texttt{W}, \texttt{W} trước \texttt{AW} và \texttt{WSTRB = 4'b1010} & Đạt \\
+\texttt{tb\_dtree\_axi\_ip} (Pha 3--4) & (tổng & Ghi và đọc ngược 15 nút Iris; suy luận toàn bộ \textbf{150 mẫu Iris} đối chiếu từng bit (\texttt{class, leaf, steps, cycles}) với \texttt{iris\_expected.mem} & 150/150 PASS \\
+\texttt{tb\_dtree\_axi\_ip} (Pha 5) & 328 mẫu) & Kiểm tra phát xung ngắt \texttt{IRQ = irq\_en \& done} và xóa cờ \texttt{STATUS[DONE]} theo cơ chế W1C & Đạt \\
+\texttt{tb\_dtree\_axi\_ip} (Pha 6--7) & & Nạp nóng 15 nút Wine (không reset), đọc ngược xác nhận và suy luận toàn bộ \textbf{178 mẫu Wine} đối chiếu với \texttt{wine\_expected.mem} & 178/178 PASS \\
+\bottomrule
+\end{tabularx}
+\caption{Tổng hợp kết quả mô phỏng RTL tự kiểm chứng trên Vivado XSim~2025.2 (0 lỗi)}
+\label{tab:xsim_summary}
+\end{table}
+
+\subsection{Phân tích dạng sóng và nhật ký mô phỏng XSim}
+
+Hình~\ref{fig:xsim_wave} trình bày dạng sóng mô phỏng \texttt{tb\_dtree\_core} trên Vivado XSim~2025.2 với định dạng số nguyên có dấu (\textit{Signed Decimal}) cho \texttt{sel\_feat[7:0]} và \texttt{cur\_thresh[7:0]}:
+\begin{itemize}
+  \item Khoảng 100--470\,ns (Ca 2--9): ứng với các ngưỡng \texttt{-128}, \texttt{-1} và \texttt{+126}, các đầu vào biên \texttt{-128, -127, +127, -1, 0, +126} điều khiển tín hiệu \texttt{go\_left} rẽ đúng nhánh trái (\texttt{<=}) hoặc phải (\texttt{>}) sang \texttt{leaf\_idx = 1} (\texttt{class = 1}) và \texttt{leaf\_idx = 2} (\texttt{class = 2}), khẳng định phép so sánh bù hai có dấu chính xác tuyệt đối.
+  \item Khoảng 700--870\,ns (Ca 10--11): hai nhánh sâu nhất của cây lệch sâu 4 chạy trọn 4 bước (\texttt{step\_cnt = 4}) tới nút lá \texttt{leaf\_idx = 14} (\texttt{class\_out = 7}) và \texttt{leaf\_idx = 7} (\texttt{class\_out = 4}) mà không kích hoạt báo lỗi.
+  \item Khoảng 910--1.000\,ns (Ca 12--13 và \texttt{soft\_rst}): khi tiêm lỗi vòng lặp \texttt{0->1->0}, lõi tự dừng sau đúng 4 bước với \texttt{err = 1, err\_code = 2}; tiếp đó khi tiêm con trỏ vượt biên \texttt{curr\_idx = 15}, lõi dừng ngay ở bước 1 với \texttt{err = 1, err\_code = 1}, rồi xóa sạch cờ trạng thái sau \texttt{soft\_rst}.
+\end{itemize}
+
+Hình~\ref{fig:xsim_log} xác nhận nhật ký chạy thực tế của \texttt{tb\_dtree\_axi\_ip.v} trên XSim~v2025.2: toàn bộ các kiểm tra giao thức bus, 150/150 mẫu Iris, cơ chế ngắt \texttt{IRQ}/W1C và 178/178 mẫu Wine nạp nóng hoàn tất tại mốc \texttt{67.720\,ns} với \texttt{ALL TESTS PASSED (0 ERRORS)}.
+
+\begin{figure}[H]
+\centering
+\imgframe[width=0.99\textwidth]{fig_xsim_waveform.png}
+\caption{Dạng sóng mô phỏng \texttt{tb\_dtree\_core} trên Vivado XSim~2025.2 (biên \texttt{int8}, độ sâu 4 và cơ chế bắt lỗi \texttt{err\_code = 2, 1})}
+\label{fig:xsim_wave}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\imgframe[width=0.92\textwidth]{fig_xsim_log.png}
+\caption{Nhật ký mô phỏng \texttt{tb\_dtree\_axi\_ip} trên Vivado XSim~2025.2 (Iris 150/150, Wine 178/178, 0 lỗi)}
+\label{fig:xsim_log}
+\end{figure}
+
+\subsection{Phạm vi và giới hạn của mô phỏng}
+
+Mô phỏng RTL trên XSim xác nhận chính xác 100\,\% hành vi chức năng của lõi \texttt{dtree\_core} và giao diện slave \texttt{dtree\_axi\_lite} theo từng chu kỳ xung nhịp, nhưng chỉ sử dụng mô hình master AXI4-Lite lý tưởng nên chưa phản ánh: (i) chi phí lệnh tìm nạp, vòng hỏi \texttt{STATUS} và độ trễ chuyển mạch thực tế trên hệ thống MicroBlaze + \texttt{AXI Interconnect}; (ii) phân bố tài nguyên, biên định thời (WNS/WHS) và công suất thực sau đặt mạch trên silicon Artix-7; và (iii) vận hành tương tác thời gian thực qua USB-UART \texttt{COM13}, công tắc \texttt{SW0..3}, nút nhấn \texttt{BTN0..1} và đèn \texttt{LD4..7}. Tất cả các hạng mục này được triển khai và kiểm chứng đầy đủ trên bo mạch thật ở Phần~IV.

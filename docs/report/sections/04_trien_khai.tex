@@ -1,0 +1,251 @@
+% =============================================================================
+% PHẦN 4: TRIỂN KHAI TRÊN KIT VÀ KẾT QUẢ
+% =============================================================================
+\section{Triển khai trên kit và kết quả}
+
+\subsection{Tích hợp MicroBlaze SoC và gán chân trên Arty A7-35T}
+
+Khối IP \texttt{xilinx.com:user:dtree\_ip:1.0} sau khi đóng gói được tích hợp vào sơ đồ khối \texttt{design\_1.bd} trên Vivado~2025.2 (Hình~\ref{fig:vivado_bd_addr}a) cùng vi xử lý MicroBlaze, bộ nhớ cục bộ 128\,KB (\texttt{dlmb}/\texttt{ilmb}), \texttt{clk\_wiz\_0} (100\,MHz), \texttt{rst\_clk\_wiz\_0\_100M}, \texttt{mdm\_1}, \texttt{axi\_uartlite\_0}, \texttt{axi\_gpio\_0} và \texttt{axi\_timer\_0}. Bảng~\ref{tab:socmap} và Hình~\ref{fig:vivado_bd_addr}b trình bày phân bổ không gian địa chỉ xác minh trực tiếp từ \nolinkurl{firmware/build/xparameters.h} và Vivado Address Editor; Bảng~\ref{tab:pinmap} liệt kê toàn bộ 16 chân vật lý \texttt{LVCMOS33} trên vỏ \texttt{csg324} của kit Digilent Arty A7-35T \cite{digilent_arty}.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}llllX@{}}
+\toprule
+\textbf{Khối trên hệ thống} & \textbf{Giao diện} & \textbf{Địa chỉ cơ sở} & \textbf{Dung lượng} & \textbf{Vai trò chức năng} \\
+\midrule
+\texttt{dlmb/ilmb\_bram\_if\_cntlr} & \texttt{SLMB} & \texttt{0x0000\_0000} & 128\,KB & Bộ nhớ lệnh \& dữ liệu cục bộ (32 \texttt{RAMB36E1}) \\
+\texttt{dtree\_ip\_0} & \texttt{s\_axi} & \texttt{0x0002\_0000} & 4\,KB & Khối tăng tốc suy luận cây quyết định \texttt{int8} \\
+\texttt{axi\_gpio\_0} & \texttt{S\_AXI} & \texttt{0x4000\_0000} & 64\,KB & Kênh 1: \texttt{SW0..3}; Kênh 2: \texttt{BTN0..3} \\
+\texttt{axi\_uartlite\_0} & \texttt{S\_AXI} & \texttt{0x4060\_0000} & 64\,KB & Giao tiếp USB-UART 115.200\,bps (8N1) \\
+\texttt{axi\_timer\_0} & \texttt{S\_AXI} & \texttt{0x41C0\_0000} & 64\,KB & Bộ đếm chu kỳ tự do 100\,MHz đo HW vs SW \\
+\bottomrule
+\end{tabularx}
+\caption{Bản đồ không gian địa chỉ hệ thống MicroBlaze SoC (\texttt{xparameters.h} \& Address Editor)}
+\label{tab:socmap}
+\end{table}
+
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}llllX@{}}
+\toprule
+\textbf{Nhóm chân} & \textbf{Cổng top-level} & \textbf{Hướng} & \textbf{Chân FPGA (\texttt{LVCMOS33})} & \textbf{Kết nối vật lý trên Arty A7-35T} \\
+\midrule
+Hệ thống & \texttt{sys\_clock}, \texttt{reset} & in & \texttt{E3}, \texttt{C2} & Thạch anh 100\,MHz; nút \texttt{CK\_RST} (tích cực thấp) \\
+USB-UART & \texttt{usb\_uart\_rxd}, \texttt{usb\_uart\_txd} & in / out & \texttt{A9}, \texttt{D10} & Cầu FTDI USB-UART (\texttt{COM13}, 115.200\,bps) \\
+Công tắc & \texttt{gpio\_io\_i\_0[3:0]} & in & \texttt{A10, C10, C11, A8} & \texttt{SW3..SW0} chọn chỉ số mẫu kiểm thử ($0..15$) \\
+Nút nhấn & \texttt{gpio2\_io\_i\_0[3:0]} & in & \texttt{B8, B9, C9, D9} & \texttt{BTN3..BTN0} (\texttt{BTN0}: chạy suy luận; \texttt{BTN1}: đổi mô hình) \\
+Đèn báo & \texttt{led\_out\_0[3:0]} & out & \texttt{T10, T9, J5, H5} & \texttt{LD7} (\texttt{done \& \textasciitilde err}), \texttt{LD6..LD4} (\texttt{class\_out[2:0]}) \\
+\bottomrule
+\end{tabularx}
+\caption{Bảng gán toàn bộ 16 chân I/O vật lý trên Digilent Arty A7-35T (\texttt{arty\_a7\_35t.xdc})}
+\label{tab:pinmap}
+\end{table}
+
+\subsection{Quy trình tổng hợp Vivado, ràng buộc XDC và biên dịch Vitis}
+
+Hệ thống phần cứng được xây dựng hoàn toàn tự động qua tập lệnh Tcl trên Vivado~2025.2 cho chip \texttt{xc7a35ticsg324-1L}, xuất thành công tệp cấu hình \nolinkurl{design_1_wrapper.bit} (2.192.141\,byte) và nền tảng phần cứng \nolinkurl{design_1_wrapper.xsa}. Trong khi xung \texttt{sys\_clock} (\texttt{E3}, 10\,ns) và \texttt{reset} (\texttt{C2}) được tự động ràng buộc qua tệp bo mạch chuẩn Digilent, toàn bộ 14 chân ngoại vi UART, công tắc, nút nhấn và đèn LED được khai báo trong \nolinkurl{constraints/arty_a7_35t.xdc}:
+
+\noindent\begin{minipage}{\textwidth}
+\begin{lstlisting}[style=cmdbox]
+set_property -dict { PACKAGE_PIN A9  IOSTANDARD LVCMOS33 } [get_ports { usb_uart_rxd }];
+set_property -dict { PACKAGE_PIN D10 IOSTANDARD LVCMOS33 } [get_ports { usb_uart_txd }];
+set_property -dict { PACKAGE_PIN A8  IOSTANDARD LVCMOS33 } [get_ports { gpio_io_i_0[0] }];
+set_property -dict { PACKAGE_PIN D9  IOSTANDARD LVCMOS33 } [get_ports { gpio2_io_i_0[0] }];
+set_property -dict { PACKAGE_PIN H5  IOSTANDARD LVCMOS33 } [get_ports { led_out_0[0] }];
+set_property -dict { PACKAGE_PIN T10 IOSTANDARD LVCMOS33 } [get_ports { led_out_0[3] }];
+\end{lstlisting}
+\end{minipage}
+
+Phía phần mềm nhúng, nền tảng \texttt{.xsa} được nạp vào AMD Vitis~2025.2 (luồng System Device Tree) biên dịch dự án \texttt{dtree\_app} bằng \texttt{mb-gcc -O2 -Wall -Wextra}. Kết quả kiểm tra kích thước bằng \texttt{mb-size dtree\_app.elf} xác nhận: \texttt{.text = 23.728\,B}, \texttt{.data = 412\,B}, \texttt{.bss = 3.492\,B}, tổng cộng \textbf{27.632\,byte} ($\approx 27{,}0$\,KB, chỉ chiếm 21,1\,\% dung lượng 128\,KB Local BRAM).
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{\textwidth}
+  \centering
+  \imgframe[width=0.96\textwidth]{fig_bd_design1.png}
+  \caption{Sơ đồ khối hệ thống MicroBlaze SoC (\texttt{design\_1.bd})}
+\end{subfigure}
+\\[6pt]
+\begin{subfigure}[b]{\textwidth}
+  \centering
+  \imgframe[width=0.86\textwidth]{fig_address_editor.png}
+  \caption{Phân bổ địa chỉ trong Address Editor (6 vùng gán)}
+\end{subfigure}
+\caption{Sơ đồ tích hợp SoC và bản đồ địa chỉ trên AMD Vivado~2025.2}
+\label{fig:vivado_bd_addr}
+\end{figure}
+
+\subsection{Tài nguyên, công suất và định thời sau Implementation}
+
+Sau đặt mạch và đi dây (Implementation) trên Vivado~2025.2, toàn bộ \textbf{4.239/4.239 lưới cần đi dây} hoàn tất với \textbf{0 lỗi đi dây} (\nolinkurl{design_1_wrapper_route_status.rpt}) và \textbf{0 điểm vi phạm định thời} trên toàn bộ 7.876 điểm cuối (\nolinkurl{docs/timing_summary.rpt}). Khi tổng hợp độc lập (\nolinkurl{docs/dtree_ip_standalone_util.rpt}), khối \texttt{dtree\_ip} chiếm 516\,LUT và 659\,FF (0\,Latch, 0\,BRAM, 0\,DSP); sau tối ưu vật lý trong toàn SoC giảm xuống còn \textbf{511\,LUT và 662\,FF}. Bảng~\ref{tab:fpga_metrics} tổng hợp đầy đủ các thông số sau định tuyến trích từ \texttt{utilization\_impl.rpt}, \texttt{timing\_summary.rpt} và \texttt{design\_1\_wrapper\_power\_routed.rpt}.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}lrrrX@{}}
+\toprule
+\textbf{Tài nguyên / Thông số} & \textbf{Sử dụng} & \textbf{Khả dụng} & \textbf{Tỉ lệ} & \textbf{Chi tiết phân bổ trong hệ thống} \\
+\midrule
+\textbf{Riêng \texttt{dtree\_ip\_0} (Post-Route)} & \textbf{511 LUT} & 20.800 & \textbf{2,46\,\%} & 511 Logic LUT, \textbf{662 FF} (1,59\,\%, 0 Latch), 27 F7 Mux, \textbf{0 BRAM, 0 DSP}, công suất động \textbf{6\,mW} \\
+\midrule
+Toàn hệ thống -- Slice LUTs & 2.260 & 20.800 & 10,87\,\% & \texttt{microblaze\_0} (1.049), \texttt{dtree\_ip\_0} (511), \texttt{axi\_timer\_0} (289), \texttt{axi\_periph} (130), \texttt{mdm\_1} (93), \texttt{uart} (86), \texttt{gpio} (43) \\
+Toàn hệ thống -- Registers & 2.320 & 41.600 & 5,58\,\% & 100\,\% Flip-Flop, 0 Latch (tổng 867 Slices) \\
+Block RAM Tile & 32 & 50 & 64,00\,\% & 32 \texttt{RAMB36E1} cho 128\,KB Local BRAM MicroBlaze \\
+DSP48E1 & 0 & 90 & 0,00\,\% & Hoàn toàn không dùng khối DSP \\
+Bonded IOB / MMCM / BUFG & 16 / 1 / 4 & 210 / 5 / 32 & 7,62 / 20 / 12,5\,\% & 16 chân \texttt{LVCMOS33}, 1 \texttt{MMCME2\_ADV} (100\,MHz), 4 \texttt{BUFGCTRL} \\
+Công suất trên chip & 0,204\,W & --- & --- & Động 0,142\,W (MMCM 0,106\,W, MB 0,012\,W, BRAM 0,008\,W, \texttt{dtree\_ip} 0,006\,W), Tĩnh 0,063\,W, $T_j = 26{,}0\,^\circ$C \\
+Định thời tĩnh (100\,MHz) & Đạt & 7.876 & 0 lỗi & \textbf{WNS = $+1{,}966$\,ns}, \textbf{WHS = $+0{,}028$\,ns}, \textbf{WPWS = $+3{,}000$\,ns} ($F_{\max} \approx 124{,}5$\,MHz) \\
+\bottomrule
+\end{tabularx}
+\caption{Tổng hợp tài nguyên, công suất và định thời sau Implementation trên Artix-7 \texttt{xc7a35ticsg324-1L}}
+\label{tab:fpga_metrics}
+\end{table}
+
+Về kiểm tra chất lượng mạch: báo cáo DRC (\nolinkurl{design_1_wrapper_drc_routed.rpt}) đạt \textbf{0 Error, 0 Critical Warning}, chỉ còn 1 cảnh báo tiêu chuẩn dòng Artix-7 là \texttt{CFGBVS-1} (khuyến nghị bổ sung thuộc tính \texttt{CFGBVS = VCCO}, \texttt{CONFIG\_VOLTAGE = 3.3} cho bank cấu hình 0). Báo cáo Methodology (\nolinkurl{docs/timing_summary.rpt}) đạt 0 lỗi nghiêm trọng và chỉ ghi nhận các cảnh báo thông thường của hệ thống MicroBlaze (\texttt{LUTAR-1} và \texttt{TIMING-9} từ khối gỡ lỗi JTAG \texttt{mdm\_1}; \texttt{TIMING-18} cho 15 cổng I/O tốc độ chậm \texttt{SW/BTN/LED/UART/reset}). Hình~\ref{fig:vivado_reports} minh họa đầy đủ ba báo cáo phân cấp tài nguyên, định thời và công suất trên Vivado~2025.2.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{\textwidth}
+  \centering
+  \imgframe[width=0.98\textwidth]{fig_vivado_util.png}
+  \caption{Phân cấp tài nguyên sau đặt mạch (\texttt{dtree\_ip\_0}: 511\,LUT, 662\,FF, 0\,BRAM, 0\,DSP)}
+\end{subfigure}
+\\[6pt]
+\begin{subfigure}[b]{\textwidth}
+  \centering
+  \imgframe[width=0.96\textwidth]{fig_vivado_timing.png}
+  \caption{Design Timing Summary (\texttt{WNS = +1,966\,ns}, \texttt{WHS = +0,028\,ns}, 0/7.876 điểm vi phạm)}
+\end{subfigure}
+\\[6pt]
+\begin{subfigure}[b]{\textwidth}
+  \centering
+  \imgframe[width=0.88\textwidth]{fig_vivado_power.png}
+  \caption{Tổng hợp Utilization \& Power (\texttt{0,204\,W}, $T_j = 26{,}0\,^\circ$C, biên nhiệt dư 74,0\,$^\circ$C)}
+\end{subfigure}
+\caption{Báo cáo phân cấp tài nguyên, định thời và công suất sau đặt mạch trên Vivado~2025.2}
+\label{fig:vivado_reports}
+\end{figure}
+
+\subsection{Kết quả đo kiểm thực tế trên kit Digilent Arty A7-35T}
+
+Sau khi nạp bitstream \texttt{design\_1\_wrapper.bit} và firmware \texttt{dtree\_app.elf} lên kit Arty A7-35T qua JTAG bằng kịch bản \nolinkurl{scripts/program_arty35.bat}, toàn bộ các kịch bản kiểm chứng chức năng và đối chuẩn hiệu năng đã được thực thi trực tiếp trên phần cứng qua cổng USB-UART \texttt{COM13} (115.200\,bps, 8N1).
+
+Bảng~\ref{tab:hil_bench} tổng hợp số liệu đối chuẩn hiệu năng thực đo bằng \texttt{axi\_timer\_0} (100\,MHz) trích trực tiếp từ log thực nghiệm Hình~\ref{fig:uart_test_1}a. Trên cả hai tập dữ liệu chuẩn, phần cứng \texttt{dtree\_ip\_0} đều đạt tỷ lệ trùng khớp \textbf{100\,\%} (328/328 mẫu) so với Python Golden Model và hàm thuần C, cho hệ số tăng tốc toàn hệ thống (đã tính đủ chi phí CPU + bus AXI4-Lite) đạt \textbf{2,63$\times$} (Iris) và \textbf{2,87$\times$} (Wine), trong khi riêng lõi phần cứng nhanh hơn trên \textbf{116$\times$} so với thực thi thuần phần mềm trên MicroBlaze.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}L{2.35cm}C{2.15cm}C{2.05cm}C{2.35cm}>{\RaggedRight\arraybackslash}X C{2.25cm}@{}}
+\toprule
+\textbf{Bộ dữ liệu} & \textbf{Khớp Golden (HW \& SW)} & \textbf{Độ chính xác} & \textbf{Độ trễ lõi \texttt{dtree\_ip}} & \textbf{HW (CPU+AXI) / SW (C)} & \textbf{Tăng tốc (HT / Lõi)} \\
+\midrule
+UCI Iris (150 mẫu, 4 ĐT) & 150/150 (100\,\%) & 148/150 (98,66\,\%)$^*$ & 3,39 cyc ($\approx 33$\,ns) & 22.665 / 59.699 cyc (151 / 397 cyc/mẫu) & \textbf{2,63$\times$} / \textbf{117,1$\times$} \\
+UCI Wine (178 mẫu, 8 ĐT) & 178/178 (100\,\%) & 175/178 (98,31\,\%) & 3,73 cyc ($\approx 37$\,ns) & 26.893 / 77.136 cyc (151 / 433 cyc/mẫu) & \textbf{2,87$\times$} / \textbf{116,1$\times$} \\
+\bottomrule
+\end{tabularx}
+\par\vspace{3pt}
+\parbox{\textwidth}{\scriptsize\textit{$^*$Ghi chú: Với $148/150 = 98{,}666\dots\%$, Python làm tròn thành \texttt{98,67\,\%}, còn hàm \texttt{xil\_printf} trong firmware dùng phép chia nguyên \texttt{(148*10000)/150 = 9866} nên cắt cụt hiển thị \texttt{98,66\,\%}.}}
+\caption{Kết quả kiểm chứng và đối chuẩn hiệu năng thực đo bằng \texttt{AXI Timer} (100\,MHz) trên Arty A7-35T}
+\label{tab:hil_bench}
+\end{table}
+
+Bảng~\ref{tab:ops_test} tóm tắt toàn bộ năm kịch bản vận hành thực tế đã xác minh trên kit Arty A7-35T, tương ứng với các bằng chứng ảnh chụp tại Hình~\ref{fig:uart_test_1}, Hình~\ref{fig:uart_test_2} và Hình~\ref{fig:board_demo}.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}lXc@{}}
+\toprule
+\textbf{Kịch bản kiểm thử} & \textbf{Kết quả quan sát thực tế trên Terminal \texttt{COM13} và kit Arty A7-35T} & \textbf{Kết luận} \\
+\midrule
+1. Khởi động \& Self-Test & \texttt{VERSION = 0x44540084 @ 0x00020000}; đạt biên \texttt{int8}, khóa vòng lặp \& OOB; khớp 150/150 Iris \& 178/178 Wine (Hình~\ref{fig:uart_test_1}a) & Đạt \\
+2. Đọc ngược \texttt{NODE\_MEM} (lệnh \texttt{5}) & Đọc đúng 13 nút Iris (\texttt{[0] 0x002120C5 -> x[2]<=-59?1:2} ... \texttt{[12] 0x82000000 -> LEAF class=2}) và 2 ô trống (Hình~\ref{fig:uart_test_1}b) & Đạt \\
+3. Nhập tay mẫu biên \texttt{int8} (lệnh \texttt{3}) & \texttt{[-70,30,-59,-100]} $\rightarrow$ \texttt{Setosa} (\texttt{leaf=1, 20\,ns}); biên sâu 4: \texttt{-12} $\rightarrow$ \texttt{Versicolor} (\texttt{leaf=11, 50\,ns}), \texttt{-11} $\rightarrow$ \texttt{Virginica} (\texttt{leaf=12, 50\,ns}) (Hình~\ref{fig:uart_test_1}b) & Đạt \\
+4. Nạp nóng mô hình qua UART & \texttt{serial\_demo.py --port COM13 --upload-model wine} nạp 15 nút từ \texttt{wine\_nodes.mem} và xác thực đọc ngược đạt 100\,\% không cần nạp lại bitstream (Hình~\ref{fig:uart_test_2}a) & Đạt \\
+5. Tương tác \texttt{SW0..3}, \texttt{BTN0/1}, \texttt{LD4..7} & \texttt{BTN1} chuyển nóng Wine $\leftrightarrow$ Iris; \texttt{SW=0000/0110/1100} + \texttt{BTN0} cho lớp 0/1/2 khớp nhãn thực, đèn sáng đúng \texttt{LD7}, \texttt{LD7+LD4}, \texttt{LD7+LD5} (Hình~\ref{fig:uart_test_2}b, Hình~\ref{fig:board_demo}) & Đạt \\
+\bottomrule
+\end{tabularx}
+\caption{Tổng hợp 5 kịch bản kiểm thử vận hành thực tế trên kit Digilent Arty A7-35T}
+\label{tab:ops_test}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{\textwidth}
+  \centering
+  \imgframe[width=0.84\textwidth]{fig_uart_boot.png}
+  \caption{Log khởi động: Self-Test đạt, khớp 150/150 Iris \& 178/178 Wine và đo chu kỳ \texttt{AXI Timer}}
+\end{subfigure}
+\\[6pt]
+\begin{subfigure}[b]{\textwidth}
+  \centering
+  \imgframe[width=0.84\textwidth]{fig_uart_manual.png}
+  \caption{Lệnh \texttt{5} (đọc ngược 15 nút \texttt{NODE\_MEM}) và lệnh \texttt{3} (suy luận nhập tay tại biên độ sâu 4: \texttt{-12/-11})}
+\end{subfigure}
+\caption{Nhật ký kiểm chứng khởi động, đối chuẩn hiệu năng và suy luận nhập tay qua UART \texttt{COM13}}
+\label{fig:uart_test_1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[b]{\textwidth}
+  \centering
+  \imgframe[width=0.82\textwidth]{fig_uart_hotupload.png}
+  \caption{Nạp nóng 15 nút Wine qua \texttt{serial\_demo.py --port COM13 --upload-model wine}}
+\end{subfigure}
+\\[6pt]
+\begin{subfigure}[b]{\textwidth}
+  \centering
+  \imgframe[width=0.82\textwidth]{fig_uart_btn_demo.png}
+  \caption{Nhật ký nhấn nút \texttt{BTN0/BTN1} trên cả hai mô hình Wine và Iris}
+\end{subfigure}
+\caption{Kiểm chứng nạp nóng mô hình từ PC và chế độ trình diễn nút nhấn -- công tắc trên Arty A7-35T}
+\label{fig:uart_test_2}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}[t]{0.32\textwidth}
+  \centering
+  \imgframe[height=3.65cm, width=0.98\textwidth, keepaspectratio]{fig_board_c0.jpg}
+  \caption{\texttt{SW=0000} $\rightarrow$ \texttt{LD7} (\texttt{Setosa})}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.32\textwidth}
+  \centering
+  \imgframe[height=3.65cm, width=0.98\textwidth, keepaspectratio]{fig_board_c1.jpg}
+  \caption{\texttt{SW=0110} $\rightarrow$ \texttt{LD7, LD4} (\texttt{Versicolor})}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.32\textwidth}
+  \centering
+  \imgframe[height=3.65cm, width=0.98\textwidth, keepaspectratio]{fig_board_c2.jpg}
+  \caption{\texttt{SW=1100} $\rightarrow$ \texttt{LD7, LD5} (\texttt{Virginica})}
+\end{subfigure}
+\caption{Trạng thái hiển thị LED vật lý \texttt{LD4..LD7} (\texttt{\{done \& \textasciitilde err, class\_out[2:0]\}}) trên kit Arty A7-35T ứng với 3 lớp Iris}
+\label{fig:board_demo}
+\end{figure}
+
+\subsection{Kinh nghiệm gỡ lỗi trong thực nghiệm}
+
+Bảng~\ref{tab:debug} tổng hợp các sự cố kỹ thuật thực tế phát sinh trong quá trình thiết kế, tổng hợp và biên dịch trên chuỗi công cụ Vivado/Vitis~2025.2 cùng giải pháp đã xác minh dứt điểm.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Sự cố / Triệu chứng thực tế} & \textbf{Nguyên nhân gốc và cách khắc phục đã xác minh} \\
+\midrule
+Vitis~2025.2 báo lỗi \texttt{lopper} khi tạo nền tảng từ \texttt{.xsa} & Đường dẫn thư mục gốc ban đầu chứa ký tự tiếng Việt có dấu và khoảng trắng (\texttt{Đề tài 84}) làm bộ xử lý System Device Tree (\texttt{lopper}) lỗi mã hóa. Chuẩn hóa đường dẫn sang thuần ASCII (\texttt{DeTai84}) khắc phục hoàn toàn. \\
+Đọc nhầm cờ \texttt{STATUS[DONE]} cũ ngay sau lệnh \texttt{START} & Thanh ghi xung \texttt{start\_pulse\_reg} có trễ 1 chu kỳ trước khi \texttt{dtree\_core} rời \texttt{S\_IDLE}. Bổ sung che tổ hợp \texttt{BUSY = core\_busy | start\_pulse\_reg} và \texttt{DONE = core\_done \& \textasciitilde start\_pulse\_reg} trong \texttt{dtree\_axi\_lite.v} giúp loại bỏ hoàn toàn xung đột đọc. \\
+So sánh sai ngưỡng âm \texttt{int8} (ví dụ \texttt{-128} so với \texttt{0}) & Trong Verilog-2001, biểu thức chọn phần bit mặc định là không dấu (\texttt{unsigned}) nên \texttt{8'h80} ($-128$) bị hiểu thành $+128 > 0$. Khai báo tường minh \texttt{wire signed [7:0] s\_feat, s\_thresh} và kiểm chứng bằng ca biên \texttt{-128/-127} trên cả XSim lẫn Self-Test phần cứng. \\
+Cảnh báo DRC \texttt{CFGBVS-1} khi xuất bitstream Artix-7 & Chưa khai báo điện áp bank cấu hình 0 trong XDC; có thể bổ sung hai dòng \texttt{set\_property CFGBVS VCCO} và \texttt{CONFIG\_VOLTAGE 3.3} để đạt 0 cảnh báo DRC. \\
+\bottomrule
+\end{tabularx}
+\caption{Tổng hợp các vấn đề kỹ thuật thực tế và phương án xử lý trong quá trình triển khai}
+\label{tab:debug}
+\end{table}
