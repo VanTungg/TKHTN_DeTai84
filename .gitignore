@@ -1,4 +1,5 @@
-# System & OS temporary files
+# System, IDE & OS temporary files
+.vscode/
 dfx_runtime.txt
 **/dfx_runtime.txt
 .DS_Store
