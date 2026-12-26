@@ -5,7 +5,12 @@
 
 \subsection{Tích hợp MicroBlaze SoC và gán chân trên Arty A7-35T}
 
-Khối IP \texttt{xilinx.com:user:dtree\_ip:1.0} sau khi đóng gói được tích hợp vào sơ đồ khối \texttt{design\_1.bd} trên Vivado~2025.2 (Hình~\ref{fig:vivado_bd_addr}a) cùng vi xử lý MicroBlaze, bộ nhớ cục bộ 128\,KB (\texttt{dlmb}/\texttt{ilmb}), \texttt{clk\_wiz\_0} (100\,MHz), \texttt{rst\_clk\_wiz\_0\_100M}, \texttt{mdm\_1}, \texttt{axi\_uartlite\_0}, \texttt{axi\_gpio\_0} và \texttt{axi\_timer\_0}. Bảng~\ref{tab:socmap} và Hình~\ref{fig:vivado_bd_addr}b trình bày phân bổ không gian địa chỉ xác minh trực tiếp từ \nolinkurl{firmware/build/xparameters.h} và Vivado Address Editor; Bảng~\ref{tab:pinmap} liệt kê toàn bộ 16 chân vật lý \texttt{LVCMOS33} trên vỏ \texttt{csg324} của kit Digilent Arty A7-35T \cite{digilent_arty}.
+Khối IP \texttt{xilinx.com:user:dtree\_ip:1.0} sau khi đóng gói được tích hợp vào sơ đồ khối \texttt{design\_1.bd} trên Vivado~2025.2 (Hình~\ref{fig:vivado_bd_addr}a) cùng vi xử lý MicroBlaze, bộ nhớ cục bộ 128\,KB (\texttt{dlmb}/\texttt{ilmb}), \texttt{clk\_wiz\_0} (100\,MHz), \texttt{rst\_clk\_wiz\_0\_100M}, \texttt{mdm\_1}, \texttt{axi\_uartlite\_0}, \texttt{axi\_gpio\_0} và \texttt{axi\_timer\_0}. Hai quyết định cấu hình tích hợp SoC được lựa chọn có chủ đích:
+\begin{itemize}
+  \item \textbf{Để ngỏ chân ngắt \texttt{dtree\_ip\_0/irq} trên \texttt{design\_1.bd}:} Do độ trễ suy luận phần cứng chỉ 10--50\,ns (1--5 chu kỳ), việc hỏi cờ \texttt{STATUS[DONE]} cho độ trễ thực thi nhỏ hơn nhiều so với chi phí lưu/phục hồi ngữ cảnh ngắt trên MicroBlaze (hàng trăm chu kỳ) và tiết kiệm tài nguyên không cần khối \texttt{axi\_intc}; chân \texttt{irq} vẫn được hiện thực và kiểm chứng W1C đầy đủ trong \texttt{tb\_dtree\_axi\_ip} để sẵn sàng mở rộng đa cây hoặc DMA.
+  \item \textbf{Tắt bộ nhớ đệm MicroBlaze (\texttt{cache = None}):} Toàn bộ mã lệnh và dữ liệu firmware (\texttt{27,0\,KB}) nằm hoàn toàn trong 128\,KB Local BRAM qua bus \texttt{ILMB}/\texttt{DLMB} truy cập 1 chu kỳ (không dùng DDR3 ngoài), nên bật cache sẽ phát sinh thêm BRAM/LUT mà không mang lại lợi ích tốc độ.
+\end{itemize}
+Bảng~\ref{tab:socmap} và Hình~\ref{fig:vivado_bd_addr}b trình bày phân bổ không gian địa chỉ xác minh trực tiếp từ \nolinkurl{firmware/build/xparameters.h} và Vivado Address Editor; Bảng~\ref{tab:pinmap} liệt kê toàn bộ 16 chân vật lý \texttt{LVCMOS33} trên vỏ \texttt{csg324} của kit Digilent Arty A7-35T \cite{digilent_arty}.
 
 \begin{table}[H]
 \centering
@@ -64,7 +69,7 @@ Phía phần mềm nhúng, nền tảng \texttt{.xsa} được nạp vào AMD Vi
 \centering
 \begin{subfigure}[b]{\textwidth}
   \centering
-  \imgframe[width=0.96\textwidth]{fig_bd_design1.png}
+  \imgframe[width=0.99\textwidth]{fig_bd_design1.png}
   \caption{Sơ đồ khối hệ thống MicroBlaze SoC (\texttt{design\_1.bd})}
 \end{subfigure}
 \\[6pt]
@@ -103,7 +108,7 @@ Công suất trên chip & 0,204\,W & --- & --- & Động 0,142\,W (MMCM 0,106\,W
 \label{tab:fpga_metrics}
 \end{table}
 
-Về kiểm tra chất lượng mạch: báo cáo DRC (\nolinkurl{design_1_wrapper_drc_routed.rpt}) đạt \textbf{0 Error, 0 Critical Warning}, chỉ còn 1 cảnh báo tiêu chuẩn dòng Artix-7 là \texttt{CFGBVS-1} (khuyến nghị bổ sung thuộc tính \texttt{CFGBVS = VCCO}, \texttt{CONFIG\_VOLTAGE = 3.3} cho bank cấu hình 0). Báo cáo Methodology (\nolinkurl{docs/timing_summary.rpt}) đạt 0 lỗi nghiêm trọng và chỉ ghi nhận các cảnh báo thông thường của hệ thống MicroBlaze (\texttt{LUTAR-1} và \texttt{TIMING-9} từ khối gỡ lỗi JTAG \texttt{mdm\_1}; \texttt{TIMING-18} cho 15 cổng I/O tốc độ chậm \texttt{SW/BTN/LED/UART/reset}). Hình~\ref{fig:vivado_reports} minh họa đầy đủ ba báo cáo phân cấp tài nguyên, định thời và công suất trên Vivado~2025.2.
+Về kiểm tra chất lượng mạch: báo cáo DRC (\nolinkurl{design_1_wrapper_drc_routed.rpt}) của bản bitstream đã đo kiểm đạt \textbf{0 Error, 0 Critical Warning}, chỉ ghi nhận 1 cảnh báo tiêu chuẩn dòng Artix-7 là \texttt{CFGBVS-1}; cả hai thuộc tính \texttt{CFGBVS = VCCO} và \texttt{CONFIG\_VOLTAGE = 3.3} hiện đã được bổ sung đầy đủ vào \nolinkurl{constraints/arty_a7_35t.xdc} cho các lần tổng hợp lại tiếp theo. Báo cáo Methodology (\nolinkurl{docs/timing_summary.rpt}) đạt 0 lỗi nghiêm trọng và chỉ ghi nhận các cảnh báo thông thường của hệ thống MicroBlaze (\texttt{LUTAR-1} và \texttt{TIMING-9} từ khối gỡ lỗi JTAG \texttt{mdm\_1}; \texttt{TIMING-18} cho 15 cổng I/O tốc độ chậm \texttt{SW/BTN/LED/UART/reset}). Hình~\ref{fig:vivado_reports} minh họa đầy đủ ba báo cáo phân cấp tài nguyên, định thời và công suất trên Vivado~2025.2.
 
 \begin{figure}[H]
 \centering
@@ -243,7 +248,7 @@ Bảng~\ref{tab:debug} tổng hợp các sự cố kỹ thuật thực tế phá
 Vitis~2025.2 báo lỗi \texttt{lopper} khi tạo nền tảng từ \texttt{.xsa} & Đường dẫn thư mục gốc ban đầu chứa ký tự tiếng Việt có dấu và khoảng trắng (\texttt{Đề tài 84}) làm bộ xử lý System Device Tree (\texttt{lopper}) lỗi mã hóa. Chuẩn hóa đường dẫn sang thuần ASCII (\texttt{DeTai84}) khắc phục hoàn toàn. \\
 Đọc nhầm cờ \texttt{STATUS[DONE]} cũ ngay sau lệnh \texttt{START} & Thanh ghi xung \texttt{start\_pulse\_reg} có trễ 1 chu kỳ trước khi \texttt{dtree\_core} rời \texttt{S\_IDLE}. Bổ sung che tổ hợp \texttt{BUSY = core\_busy | start\_pulse\_reg} và \texttt{DONE = core\_done \& \textasciitilde start\_pulse\_reg} trong \texttt{dtree\_axi\_lite.v} giúp loại bỏ hoàn toàn xung đột đọc. \\
 So sánh sai ngưỡng âm \texttt{int8} (ví dụ \texttt{-128} so với \texttt{0}) & Trong Verilog-2001, biểu thức chọn phần bit mặc định là không dấu (\texttt{unsigned}) nên \texttt{8'h80} ($-128$) bị hiểu thành $+128 > 0$. Khai báo tường minh \texttt{wire signed [7:0] s\_feat, s\_thresh} và kiểm chứng bằng ca biên \texttt{-128/-127} trên cả XSim lẫn Self-Test phần cứng. \\
-Cảnh báo DRC \texttt{CFGBVS-1} khi xuất bitstream Artix-7 & Chưa khai báo điện áp bank cấu hình 0 trong XDC; có thể bổ sung hai dòng \texttt{set\_property CFGBVS VCCO} và \texttt{CONFIG\_VOLTAGE 3.3} để đạt 0 cảnh báo DRC. \\
+Cảnh báo DRC \texttt{CFGBVS-1} khi xuất bitstream Artix-7 & Bản bitstream thực đo ban đầu chưa khai báo điện áp bank cấu hình 0 trong XDC; đã bổ sung hai dòng \texttt{set\_property CFGBVS VCCO} và \texttt{CONFIG\_VOLTAGE 3.3} vào \nolinkurl{constraints/arty_a7_35t.xdc} để triệt tiêu ở các lần build tiếp theo. \\
 \bottomrule
 \end{tabularx}
 \caption{Tổng hợp các vấn đề kỹ thuật thực tế và phương án xử lý trong quá trình triển khai}

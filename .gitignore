@@ -34,6 +34,7 @@ docs/report/*.synctex.gz
 # Unreferenced raw screenshots, legacy guide & unused full-source copies in report
 image/
 docs/architecture_and_guide.md
+docs/TaiLieu_OnTap_BaoVe_DeTai84.pdf
 docs/report/code_clean/dtree_core.v
 docs/report/code_clean/dtree_axi_lite.v
 docs/report/code_clean/dtree_ip.v

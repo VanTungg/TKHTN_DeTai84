@@ -186,16 +186,63 @@ UCI Wine \cite{uci_wine} & 178 / 8 (\texttt{int8}) & 15/15 -- 4/4 & 100,00\,\% /
 \label{tab:ml_results}
 \end{table}
 
+Bảng~\ref{tab:conf_matrix} trình bày ma trận nhầm lẫn (\textit{Confusion Matrix}) thực nghiệm cho cả toàn tập và tập kiểm thử trên mô hình lượng tử hóa \texttt{int8}. Trên UCI Iris, toàn bộ 50 mẫu \textit{Setosa} và 50 mẫu \textit{Versicolor} được phân loại đúng 100\,\%; 2 mẫu sai duy nhất (\texttt{\#106}, \texttt{\#129} thuộc tập kiểm thử) đều là mẫu \textit{Virginica} nằm tại vùng giao thoa tự nhiên với \textit{Versicolor}. Tương tự trên UCI Wine, 3 mẫu sai (\texttt{\#27}, \texttt{\#61}, \texttt{\#136} đều thuộc tập kiểm thử) xuất phát thuần túy từ giới hạn dung lượng 15 nút/sâu~4 nhằm tránh quá khớp (với độ chính xác tập huấn luyện 100\,\%), hoàn toàn không có sai số lượng tử hóa khi đối chiếu phần cứng (\texttt{328/328 = 100\,\%}).
+
+\begin{table}[H]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccc@{\hspace{18pt}}lccc@{}}
+\toprule
+\multicolumn{4}{c}{\textbf{UCI Iris -- Toàn tập 150 (Kiểm thử 30)}} & \multicolumn{4}{c}{\textbf{UCI Wine -- Toàn tập 178 (Kiểm thử 36)}} \\
+\cmidrule(r{14pt}){1-4}\cmidrule(l){5-8}
+\textbf{Nhãn thực $\backslash$ Dự đoán} & \textbf{Setosa} & \textbf{Versic.} & \textbf{Virgin.} & \textbf{Nhãn thực $\backslash$ Dự đoán} & \textbf{Cult.\,0} & \textbf{Cult.\,1} & \textbf{Cult.\,2} \\
+\midrule
+\texttt{Setosa} (0)     & \textbf{50} (10) & 0 (0) & 0 (0)  & \texttt{Cultivar\_0} (0) & \textbf{58} (11) & 1 (1) & 0 (0) \\
+\texttt{Versicolor} (1) & 0 (0) & \textbf{50} (10) & 0 (0)  & \texttt{Cultivar\_1} (1) & 0 (0) & \textbf{70} (13) & 1 (1) \\
+\texttt{Virginica} (2)  & 0 (0) & 2 (2) & \textbf{48} (8) & \texttt{Cultivar\_2} (2) & 0 (0) & 1 (1) & \textbf{47} (9) \\
+\bottomrule
+\end{tabular}
+\caption{Ma trận nhầm lẫn \texttt{int8} trên toàn tập và tập kiểm thử (trong ngoặc) cho UCI Iris và UCI Wine}
+\label{tab:conf_matrix}
+\end{table}
+
 \begin{figure}[H]
 \centering
-\imgframe[width=0.98\textwidth]{tree_visualization.png}
-\caption{Cấu trúc hai cây quyết định lượng tử hóa \texttt{int8} cho UCI Iris (13 nút, sâu 4) và UCI Wine (15 nút, sâu 4)}
+\begin{subfigure}[b]{\textwidth}
+  \centering
+  \imgframe[width=0.98\textwidth]{fig_tree_iris.png}
+  \caption{Cây quyết định \texttt{int8} tập UCI Iris (13/15 nút, độ sâu 4, 4 đặc trưng)}
+\end{subfigure}
+\\[6pt]
+\begin{subfigure}[b]{\textwidth}
+  \centering
+  \imgframe[width=0.98\textwidth]{fig_tree_wine.png}
+  \caption{Cây quyết định \texttt{int8} tập UCI Wine (15/15 nút, độ sâu 4, 8 đặc trưng)}
+\end{subfigure}
+\caption{Cấu trúc hai cây quyết định lượng tử hóa \texttt{int8} cho UCI Iris và UCI Wine}
 \label{fig:trees}
 \end{figure}
 
 \subsection{Kiến trúc lõi suy luận \texttt{dtree\_core} và máy trạng thái FSM}
 
-Khối \texttt{dtree\_core.v} lưu trữ \texttt{reg [31:0] node\_mem [0:14]} hoàn toàn trên flip-flop slice (480\,FF), loại bỏ hoàn toàn độ trễ đọc đồng bộ 1 chu kỳ của Block RAM. Ở mỗi chu kỳ trong trạng thái \texttt{S\_TRAVERSE}, mạch tổ hợp thực hiện đồng thời bốn thao tác trong đúng 1 chu kỳ 10\,ns: giải mã từ nút \texttt{node\_mem[curr\_idx]}, chọn byte đặc trưng \texttt{sel\_feat} qua bộ dồn kênh 8:1, so sánh có dấu \texttt{s\_feat <= s\_thresh} và tính chỉ số nút kế tiếp \texttt{next\_idx}. Hình~\ref{fig:core_fsm} mô tả máy trạng thái 3 trạng thái, còn Thuật toán~\ref{alg:traverse} trình bày chính xác trình tự ưu tiên kiểm tra và bảo vệ phần cứng tại mỗi cạnh lên xung nhịp.
+Khối \texttt{dtree\_core.v} lưu trữ \texttt{reg [31:0] node\_mem [0:14]} hoàn toàn trên thanh ghi flip-flop slice (480\,FF) theo quy chuẩn mô tả thanh ghi đồng bộ của Vivado Synthesis \cite{ug901}, loại bỏ hoàn toàn độ trễ đọc đồng bộ 1 chu kỳ của Block RAM. Bảng~\ref{tab:arch_tradeoff} so sánh phương án đánh đổi kiến trúc này với hai cách tiếp cận phổ biến khác trên FPGA; ở mỗi chu kỳ trong trạng thái \texttt{S\_TRAVERSE}, mạch tổ hợp thực hiện đồng thời bốn thao tác trong đúng 1 chu kỳ 10\,ns: giải mã từ nút \texttt{node\_mem[curr\_idx]}, chọn byte đặc trưng \texttt{sel\_feat} qua bộ dồn kênh 8:1, so sánh có dấu \texttt{s\_feat <= s\_thresh} và tính chỉ số nút kế tiếp \texttt{next\_idx}. Hình~\ref{fig:core_fsm} mô tả máy trạng thái 3 trạng thái, còn Thuật toán~\ref{alg:traverse} trình bày chính xác trình tự ưu tiên kiểm tra và bảo vệ phần cứng tại mỗi cạnh lên xung nhịp.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabularx}{\textwidth}{@{}lcccX@{}}
+\toprule
+\textbf{Phương án kiến trúc} & \textbf{Độ trễ / nút} & \textbf{BRAM / FF} & \textbf{Nạp nóng mô hình} & \textbf{Đánh giá phù hợp cho Đề tài 84} \\
+\midrule
+Mạch tổ hợp \texttt{if/else} cứng & 1 chu kỳ cả cây & 0\,BRAM, ít FF & Không (tổng hợp lại) & Phải tạo bitstream mới mỗi khi đổi Iris $\leftrightarrow$ Wine \\
+Bảng nút trên Block RAM \cite{saqib_tc2015,owaida_fpl2017} & $\ge 2$ chu kỳ (hoặc đường ống) & Tốn $\ge 1$ \texttt{RAMB18} & Có & Mạnh cho cây sâu / rừng cây, dư thừa với 480\,bit \\
+\textbf{Bảng 15 nút trên Flip-Flop (\texttt{dtree\_ip})} & \textbf{1 chu kỳ/nút (0-clk đọc)} & \textbf{0\,BRAM, 480\,FF} & \textbf{Có (15 lệnh AXI)} & \textbf{Tối ưu: cực nhanh, không dùng BRAM, nạp nóng tức thì} \\
+\bottomrule
+\end{tabularx}
+\caption{So sánh đánh đổi kiến trúc triển khai cây quyết định trên FPGA Artix-7}
+\label{tab:arch_tradeoff}
+\end{table}
 
 \begin{figure}[H]
 \centering
@@ -292,6 +339,8 @@ Chi phí giao dịch CPU + AXI4-Lite & Ghi \texttt{FEAT\_0}, \texttt{FEAT\_1}, \
 \textbf{Tổng SW (duyệt cây thuần C)} & Iris: \textbf{397 chu kỳ/mẫu} (59.699 chu kỳ/150 mẫu); Wine: \textbf{433 chu kỳ/mẫu} (77.136 chu kỳ/178 mẫu) \\
 \bottomrule
 \end{tabularx}
+\par\vspace{3pt}
+\parbox{\textwidth}{\scriptsize\textit{Ghi chú: Thao tác nạp mô hình \texttt{dtree\_load\_tree} chỉ thực hiện 15 lệnh ghi AXI4-Lite một lần duy nhất mỗi khi đổi cây (không lặp lại theo từng mẫu suy luận), do đó được khấu hao qua toàn bộ lô dữ liệu kiểm thử.}}
 \caption{Ngân sách độ trễ giữa lõi \texttt{dtree\_core}, hệ thống HW qua AXI4-Lite và SW thuần C ở 100\,MHz}
 \label{tab:latency}
 \end{table}
