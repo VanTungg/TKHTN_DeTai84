@@ -266,7 +266,7 @@
         <spirit:parameters>
           <spirit:parameter>
             <spirit:name>viewChecksum</spirit:name>
-            <spirit:value>06f68dac</spirit:value>
+            <spirit:value>2005f3fc</spirit:value>
           </spirit:parameter>
         </spirit:parameters>
       </spirit:view>
@@ -282,7 +282,7 @@
         <spirit:parameters>
           <spirit:parameter>
             <spirit:name>viewChecksum</spirit:name>
-            <spirit:value>06f68dac</spirit:value>
+            <spirit:value>2005f3fc</spirit:value>
           </spirit:parameter>
         </spirit:parameters>
       </spirit:view>
@@ -716,7 +716,7 @@
       <spirit:file>
         <spirit:name>hdl/dtree_ip.v</spirit:name>
         <spirit:fileType>verilogSource</spirit:fileType>
-        <spirit:userFileType>CHECKSUM_d1b73c30</spirit:userFileType>
+        <spirit:userFileType>CHECKSUM_01648e92</spirit:userFileType>
       </spirit:file>
     </spirit:fileSet>
     <spirit:fileSet>
@@ -772,13 +772,13 @@
       <xilinx:displayName>dtree_ip_v1_0 (Topic 84 Decision Tree int8)</xilinx:displayName>
       <xilinx:definitionSource>package_project</xilinx:definitionSource>
       <xilinx:coreRevision>1</xilinx:coreRevision>
-      <xilinx:coreCreationDateTime>2026-12-22T09:22:48Z</xilinx:coreCreationDateTime>
+      <xilinx:coreCreationDateTime>2026-12-26T12:13:47Z</xilinx:coreCreationDateTime>
     </xilinx:coreExtensions>
     <xilinx:packagingInfo>
       <xilinx:xilinxVersion>2025.2</xilinx:xilinxVersion>
       <xilinx:checksum xilinx:scope="busInterfaces" xilinx:value="528b6baf"/>
       <xilinx:checksum xilinx:scope="memoryMaps" xilinx:value="a13b2e93"/>
-      <xilinx:checksum xilinx:scope="fileGroups" xilinx:value="bf6dccec"/>
+      <xilinx:checksum xilinx:scope="fileGroups" xilinx:value="ed5812a1"/>
       <xilinx:checksum xilinx:scope="ports" xilinx:value="794e30c8"/>
       <xilinx:checksum xilinx:scope="hdlParameters" xilinx:value="04aad2b8"/>
       <xilinx:checksum xilinx:scope="parameters" xilinx:value="5f889ea7"/>
