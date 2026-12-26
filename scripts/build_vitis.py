@@ -2,11 +2,12 @@ import os
 import re
 import shutil
 import stat
+import tempfile
 import vitis
 
-PROJECT_ROOT = "C:/Users/ACER/Downloads/HeThongNhung/DeTai84"
-STAGE_ROOT   = "C:/Users/ACER/AppData/Local/Temp/dtree84_vitis_stage"
-STAGE_WS     = "C:/Users/ACER/AppData/Local/Temp/dtree84_vitis_ws"
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))).replace("\\", "/")
+STAGE_ROOT   = os.path.join(tempfile.gettempdir(), "dtree84_vitis_stage").replace("\\", "/")
+STAGE_WS     = os.path.join(tempfile.gettempdir(), "dtree84_vitis_ws").replace("\\", "/")
 SRC_XSA      = f"{PROJECT_ROOT}/dtree_soc/design_1_wrapper.xsa"
 STAGED_XSA   = f"{STAGE_ROOT}/design_1_wrapper.xsa"
 FW_DIR       = f"{PROJECT_ROOT}/firmware/src"

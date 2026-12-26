@@ -1,4 +1,4 @@
-set root_dir "C:/Users/ACER/Downloads/HeThongNhung/DeTai84"
+set root_dir [file dirname [file dirname [file normalize [info script]]]]
 set ip_dir   "$root_dir/ip_repo/dtree_ip_1_0"
 set tmp_dir  "$root_dir/scripts/_tmp_pkg_dtree"
 

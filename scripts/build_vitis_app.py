@@ -1,9 +1,10 @@
 import os
 import shutil
+import tempfile
 import vitis
 
-PROJECT_ROOT = "C:/Users/ACER/Downloads/HeThongNhung/DeTai84"
-STAGE_WS     = "C:/Users/ACER/AppData/Local/Temp/dtree84_vitis_ws"
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))).replace("\\", "/")
+STAGE_WS     = os.path.join(tempfile.gettempdir(), "dtree84_vitis_ws").replace("\\", "/")
 FW_DIR       = f"{PROJECT_ROOT}/firmware/src"
 FW_BUILD_DIR = f"{PROJECT_ROOT}/firmware/build"
 DEST_ELF_DIR = f"{PROJECT_ROOT}/vitis_ws/dtree_app/build"

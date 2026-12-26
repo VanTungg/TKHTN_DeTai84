@@ -1,4 +1,4 @@
-set root_dir     "C:/Users/ACER/Downloads/HeThongNhung/DeTai84"
+set root_dir     [file dirname [file dirname [file normalize [info script]]]]
 set soc_proj_dir "$root_dir/dtree_soc"
 set ip_repo_dir  "$root_dir/ip_repo"
 set xdc_file     "$root_dir/constraints/arty_a7_35t.xdc"

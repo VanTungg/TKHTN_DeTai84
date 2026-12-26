@@ -1,7 +1,7 @@
 @echo off
 setlocal
 set VIVADO_BIN=C:\AMDDesignTools\2025.2\Vivado\bin
-set ROOT_DIR=C:\Users\ACER\Downloads\HeThongNhung\DeTai84
+for %%I in ("%~dp0..") do set "ROOT_DIR=%%~fI"
 
 cd /d "%ROOT_DIR%\sim" || exit /b 1
 

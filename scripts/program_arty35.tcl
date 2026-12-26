@@ -1,4 +1,4 @@
-set root_dir "C:/Users/ACER/Downloads/HeThongNhung/DeTai84"
+set root_dir [file dirname [file dirname [file normalize [info script]]]]
 set bit_file "$root_dir/dtree_soc/dtree_soc.runs/impl_1/design_1_wrapper.bit"
 set elf_file "$root_dir/vitis_ws/dtree_app/build/dtree_app.elf"
 
