@@ -45,3 +45,10 @@ Thực nghiệm trên Arty A7-35T \& benchmark & \texttt{COM13}: khớp 328/328 
 \subsection{Kết luận}
 
 Đề tài 84 đã hoàn thành trọn vẹn chuỗi đồng thiết kế phần cứng -- phần mềm cho khối IP suy luận cây quyết định số nguyên \texttt{int8} (\texttt{dtree\_ip}) trên kit FPGA Digilent Arty A7-35T. Toàn bộ kết quả kiểm chứng nhất quán tuyệt đối qua cả ba tầng: huấn luyện lượng tử hóa không sai số trên Python (328/328 mẫu khớp Golden Model), mô phỏng RTL trên Vivado XSim~2025.2 (13/13 ca đơn vị lõi, 150/150 Iris và 178/178 Wine nạp nóng với 0 lỗi), triển khai phần cứng gọn nhẹ đạt định thời cao (\texttt{dtree\_ip\_0} chỉ chiếm 511\,LUT, 662\,FF, 0\,BRAM, 0\,DSP, 6\,mW; toàn SoC đạt WNS = $+1{,}966$\,ns, công suất 0,204\,W) và thử nghiệm trực tiếp trên bo mạch thật (khớp 100\,\% 328 mẫu, tăng tốc 2,63$\times$--2,87$\times$ mức hệ thống và $>116\times$ mức lõi, nạp nóng mô hình qua UART và trình diễn trực quan trên \texttt{SW/BTN/LD}).
+
+\subsection{Tài nguyên mã nguồn và video trình diễn}
+
+\begin{itemize}
+  \item \textbf{Kho mã nguồn GitHub (RTL, kịch bản Vivado/Vitis, firmware C, Python và tài liệu):} \url{https://github.com/VanTungg/TKHTN_DeTai84}
+  \item \textbf{Video trình diễn thực nghiệm trên Arty A7-35T (đổi mô hình nóng \texttt{BTN1}, kiểm thử \texttt{WINE} và \texttt{IRIS} qua \texttt{SW/BTN/LD} và UART):} \url{https://youtu.be/zhKzwC9xaIc}
+\end{itemize}
