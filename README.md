@@ -63,9 +63,10 @@ Hệ thống vận hành theo 4 lớp đồng bộ từ huấn luyện ngoại t
 | **UCI Iris (150 mẫu, 4 ĐT)** | 150/150 (100%) | 148/150 (98,66%) | 3,39 cyc (~33 ns) | 22.665 cyc (151/mẫu) | 59.699 cyc (397/mẫu) | **2,63×** / **117,1×** |
 | **UCI Wine (178 mẫu, 8 ĐT)** | 178/178 (100%) | 175/178 (98,31%) | 3,73 cyc (~37 ns) | 26.893 cyc (151/mẫu) | 77.136 cyc (433/mẫu) | **2,87×** / **116,1×** |
 
-### 2.4. Hình ảnh bằng chứng hệ thống & Báo cáo
+### 2.4. Video trình diễn, Hình ảnh bằng chứng & Báo cáo
 
 - **Báo cáo chi tiết (35 trang, thuần đen trắng):** [BaoCao_DeTai84_dtree_ip.pdf](docs/report/BaoCao_DeTai84_dtree_ip.pdf)
+- **Video trình diễn thực tế trên Arty A7-35T (đổi mô hình nóng `BTN1`, kiểm thử `WINE` & `IRIS` qua `SW/BTN/LD` và UART):** [Xem video demo trên YouTube](https://youtu.be/zhKzwC9xaIc?si=-vBMAuCtt8gmaID6)
 
 | Sơ đồ khối MicroBlaze SoC (`design_1.bd`) | Hai cây quyết định `int8` (Iris & Wine) |
 | :---: | :---: |
