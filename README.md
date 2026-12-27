@@ -1,6 +1,6 @@
 # Đề tài 84: Khối IP Suy Luận Cây Quyết Định `int8` (`dtree_ip`) trên Arty A7-35T
 
-Thiết kế đồng bộ phần cứng – phần mềm (HW/SW Co-Design) cho khối IP tăng tốc suy luận cây quyết định số nguyên có dấu 8-bit (`int8`, độ sâu $\le 4$, tối đa 15 nút, tối đa 8 đặc trưng) giao tiếp chuẩn **AMBA AXI4-Lite**, tích hợp trên hệ thống **MicroBlaze SoC (100 MHz)** và kiểm chứng toàn trình trên kit **Digilent Arty A7-35T** (`xc7a35ticsg324-1L`).
+Thiết kế đồng bộ phần cứng -- phần mềm cho khối IP tăng tốc suy luận cây quyết định số nguyên có dấu 8-bit `dtree_ip` hỗ trợ tối đa 15 nút, độ sâu $\le 4$ và tối đa 8 đặc trưng `int8` qua chuẩn **AMBA AXI4-Lite**. Toàn bộ hệ thống được tích hợp trên **MicroBlaze SoC** ở xung nhịp 100 MHz và kiểm chứng toàn trình trên kit **Digilent Arty A7-35T** sử dụng chip `xc7a35ticsg324-1L`.
 
 ---
 
@@ -10,10 +10,10 @@ Hệ thống vận hành theo 4 lớp đồng bộ từ huấn luyện ngoại t
 
 | Thành phần | Triển khai thực tế trong dự án |
 | :--- | :--- |
-| **Huấn luyện & Golden Model (PC)** | Python 3.14 (`train_and_export.py`, `hw_golden_model.py`, `datasets.py`): chuẩn hóa tuyến tính đặc trưng sang `int8` (`[-128, 127]`), huấn luyện CART Gini trực tiếp trên miền nguyên (`max_depth=4`, `max_leaf_nodes=8` $\Rightarrow \le 15$ nút) triệt tiêu sai số lượng tử hóa. Hỗ trợ **UCI Iris** (150 mẫu, 4 đặc trưng) và **UCI Wine** (178 mẫu, 8 đặc trưng). |
-| **Khối IP `dtree_ip_v1_0` (RTL)** | Verilog-2001 (`dtree_core.v`, `dtree_axi_lite.v`, `dtree_ip.v`), đóng gói `xilinx.com:user:dtree_ip:1.0`: lưu bảng 15 nút 32-bit bằng thanh ghi FF (`0 BRAM`, `0 DSP`), đọc tổ hợp 0 chu kỳ, duyệt 1 nút/chu kỳ qua Mux 8:1 và bộ so sánh bù hai `$signed(sel_feat) <= $signed(cur_thresh)`. Bảo vệ phần cứng chống vượt biên (`ERR_IDX_OOB`) và vòng lặp (`ERR_MAX_DEPTH`), khóa ghi khi `BUSY=1`. Giao diện AXI4-Lite tách độc lập kênh `AW`/`W`, `WSTRB[3:0]`, `VERSION = 0x44540084`. |
-| **MicroBlaze SoC (Vivado 2025.2)** | Xung nhịp `100 MHz` (`clk_wiz_0`), `128 KB` Local BRAM (`0x0000_0000`), `dtree_ip_0` (`0x0002_0000`), `axi_gpio_0` (`0x4000_0000`: `SW0..3`, `BTN0..3`), `axi_uartlite_0` (`0x4060_0000`: 115200 8N1), `axi_timer_0` (`0x41C0_0000`). |
-| **Firmware & PC CLI (Vitis 2025.2)** | Bare-metal C (`dtree_driver.h/.c`, `main.c`, `dtree_models.h`): tự kiểm chứng khi boot (`VERSION`, biên `-128/-127`, vòng lặp, vượt biên), đối chuẩn HW vs SW bằng `AXI Timer`, menu UART (`1..5`), trình diễn `SW/BTN/LD` và nạp nóng bảng 15 nút qua `serial_demo.py`. |
+| **Huấn luyện & Golden Model (PC)** | Python 3.14 với `train_and_export.py`, `hw_golden_model.py` và `datasets.py`: chuẩn hóa tuyến tính đặc trưng sang `int8` (`[-128, 127]`), huấn luyện CART Gini trực tiếp trên miền nguyên với `max_depth=4` và `max_leaf_nodes=8` ($\le 15$ nút) để triệt tiêu sai số lượng tử hóa. Hỗ trợ **UCI Iris** gồm 150 mẫu, 4 đặc trưng và **UCI Wine** gồm 178 mẫu, 8 đặc trưng. |
+| **Khối IP `dtree_ip_v1_0` (RTL)** | Verilog-2001 gồm `dtree_core.v`, `dtree_axi_lite.v` và `dtree_ip.v`, đóng gói thành `xilinx.com:user:dtree_ip:1.0`: lưu bảng 15 nút 32-bit bằng thanh ghi FF (`0 BRAM`, `0 DSP`), đọc tổ hợp 0 chu kỳ, duyệt 1 nút/chu kỳ qua Mux 8:1 và bộ so sánh bù hai `$signed(sel_feat) <= $signed(cur_thresh)`. Tích hợp bảo vệ vượt biên `ERR_IDX_OOB`, chống vòng lặp `ERR_MAX_DEPTH`, khóa ghi khi `BUSY=1`, giao diện AXI4-Lite tách độc lập kênh `AW`/`W`, hỗ trợ `WSTRB[3:0]` và mã `VERSION = 0x44540084`. |
+| **MicroBlaze SoC (Vivado 2025.2)** | Xung nhịp `100 MHz` từ `clk_wiz_0`, `128 KB` Local BRAM tại `0x0000_0000`, `dtree_ip_0` tại `0x0002_0000`, `axi_gpio_0` tại `0x4000_0000` kết nối `SW0..3` và `BTN0..3`, `axi_uartlite_0` tại `0x4060_0000` (115200 8N1) và `axi_timer_0` tại `0x41C0_0000`. |
+| **Firmware & PC CLI (Vitis 2025.2)** | Bare-metal C gồm `dtree_driver.h/.c`, `main.c` và `dtree_models.h`: tự kiểm chứng khi khởi động qua `VERSION`, biên `-128/-127`, vòng lặp và vượt biên; đối chuẩn HW vs SW bằng `AXI Timer`; phục vụ trình đơn UART `1..5`, trình diễn `SW/BTN/LD` và nạp nóng bảng 15 nút qua `serial_demo.py`. |
 
 ### Bản đồ thanh ghi AXI4-Lite (`dtree_ip_0` @ `0x0002_0000`)
 
@@ -66,7 +66,7 @@ Hệ thống vận hành theo 4 lớp đồng bộ từ huấn luyện ngoại t
 ### 2.4. Video trình diễn, Hình ảnh bằng chứng & Báo cáo
 
 - **Báo cáo kỹ thuật (PDF):** [BaoCao_DeTai84_dtree_ip.pdf](docs/report/BaoCao_DeTai84_dtree_ip.pdf)
-- **Video trình diễn phần cứng:** [YouTube — Demo Arty A7-35T (BTN1, WINE & IRIS)](https://youtu.be/zhKzwC9xaIc?si=-vBMAuCtt8gmaID6)
+- **Video trình diễn phần cứng:** [YouTube — Demo Arty A7-35T (BTN1, WINE & IRIS)](https://youtu.be/zhKzwC9xaIc)
 
 | Sơ đồ khối MicroBlaze SoC (`design_1.bd`) | Hai cây quyết định `int8` (Iris & Wine) |
 | :---: | :---: |

@@ -2,32 +2,32 @@
 \begin{titlepage}
   \thispagestyle{empty}
   \begin{center}
-    {\fontsize{13}{16}\selectfont HỌC VIỆN KỸ THUẬT MẬT MÃ\par}
-    \vspace{0.6cm}
-    {\fontsize{12}{15}\selectfont KHOA ĐIỆN TỬ VI MẠCH\par}
-    \vspace{0.25cm}
+    {\fontsize{13}{16}\selectfont\bfseries BAN CƠ YẾU CHÍNH PHỦ\par}
+    \vspace{0.15cm}
+    {\fontsize{13}{16}\selectfont\bfseries HỌC VIỆN KỸ THUẬT MẬT MÃ\par}
+    \vspace{0.35cm}
+    {\fontsize{12}{15}\selectfont\bfseries KHOA ĐIỆN TỬ -- VI MẠCH\par}
+    \vspace{0.2cm}
 
     \vfill
-    \begin{center}
-      \includegraphics[width=5cm]{logo_hvktmm}
-    \end{center}
-    \vspace*{0.5cm}
+    \includegraphics[width=5cm]{logo_hvktmm}\par
+    \vspace*{0.45cm}
 
     \noindent\rule{\textwidth}{1.2pt}
-    \vspace{0.5cm}
+    \vspace{0.45cm}
 
     {\bfseries\fontsize{20}{24}\selectfont BÁO CÁO MÔN HỌC\par}
-    \vspace{0.4cm}
+    \vspace{0.35cm}
     {\bfseries\fontsize{12}{16}\selectfont Đề tài 84: Thiết kế khối IP suy luận cây quyết định số nguyên \texttt{int8} (\texttt{dtree\_ip}) trên FPGA Digilent Arty A7-35T\par}
-    \vspace{0.6cm}
+    \vspace{0.55cm}
 
     \noindent\rule{\textwidth}{1.2pt}
-    \vspace{0.5cm}
+    \vspace{0.45cm}
 
     {\bfseries\fontsize{12}{15}\selectfont Học phần: Thiết kế hệ thống nhúng\par}
   \end{center}
 
-  \vspace{0.8cm}
+  \vspace{0.75cm}
   \noindent
   \begin{minipage}[t]{0.48\textwidth}
     \begin{flushleft}
@@ -43,7 +43,7 @@
     \end{flushright}
   \end{minipage}
 
-  \vspace{1.8cm}
+  \vspace{1.4cm}
   \begin{center}
     Hà Nội, Ngày 25 tháng 12 năm 2026\par
   \end{center}
@@ -118,41 +118,39 @@ Do giới hạn về thời gian và kinh nghiệm thực tế, báo cáo khó t
 \begin{center}
   {\bfseries\Large DANH MỤC TỪ VIẾT TẮT\par}
 \end{center}
-\vspace{0.3cm}
-\begin{table}[H]
-\centering
-\small
-\renewcommand{\arraystretch}{1.12}
-\begin{tabularx}{\textwidth}{@{}lX@{}}
+\vspace{0.25cm}
+{\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.1}
+\begin{tabularx}{\textwidth}{@{}lL{5.3cm}X@{}}
 \toprule
-\textbf{Từ viết tắt} & \textbf{Nghĩa đầy đủ / Giải thích} \\
+\textbf{Từ viết tắt} & \textbf{Thuật ngữ tiếng Anh} & \textbf{Ý nghĩa} \\
 \midrule
-AMBA & Advanced Microcontroller Bus Architecture (Kiến trúc bus vi điều khiển tiên tiến) \\
-AXI4-Lite & Advanced eXtensible Interface 4 Lite (Giao diện bus thanh ghi chuẩn AMBA 4) \\
-BRAM & Block Random Access Memory (Bộ nhớ RAM khối tích hợp trên FPGA) \\
-CART & Classification and Regression Trees (Thuật toán cây phân loại và hồi quy) \\
-CLI & Command-Line Interface (Giao diện dòng lệnh) \\
-DRC & Design Rule Check (Kiểm tra quy tắc thiết kế phần cứng) \\
-DSP & Digital Signal Processing (Khối xử lý tín hiệu số phần cứng) \\
-ELF & Executable and Linkable Format (Định dạng tệp thực thi nhị phân nhúng) \\
-FF & Flip-Flop (Phần tử nhớ thanh ghi đồng bộ) \\
-FPGA & Field-Programmable Gate Array (Mảng cổng logic khả trình) \\
-FSM & Finite State Machine (Máy trạng thái hữu hạn) \\
-GPIO & General-Purpose Input/Output (Cổng xuất/nhập đa năng) \\
-HW/SW & Hardware/Software (Phần cứng / Phần mềm) \\
-IP & Intellectual Property (Khối lõi sở hữu trí tuệ phần cứng) \\
-IRQ & Interrupt Request (Tín hiệu yêu cầu ngắt) \\
-JTAG & Joint Test Action Group (Chuẩn giao tiếp nạp cấu hình và gỡ lỗi phần cứng) \\
-LUT & Look-Up Table (Bảng tra logic tổ hợp trên FPGA) \\
-MMIO & Memory-Mapped Input/Output (Xuất/nhập ánh xạ không gian địa chỉ bộ nhớ) \\
-OOB & Out-of-Bounds (Lỗi truy xuất vượt biên chỉ số) \\
-RTL & Register-Transfer Level (Mức chuyển thanh ghi) \\
-SoC & System on Chip (Hệ thống tích hợp trên một chip) \\
-UART & Universal Asynchronous Receiver/Transmitter (Bộ truyền nhận nối tiếp bất đồng bộ) \\
-W1C / W1P & Write-1-to-Clear / Write-1-to-Pulse (Ghi 1 để xóa cờ / Ghi 1 phát xung đơn chu kỳ) \\
-WHS / WNS & Worst Hold Slack / Worst Negative Slack (Độ dự phòng thời gian giữ / thiết lập xấu nhất) \\
-XSim & Xilinx Simulator (Trình mô phỏng RTL tích hợp trong Vivado) \\
+AMBA & Advanced Microcontroller Bus Architecture & Kiến trúc bus chuẩn cho vi điều khiển trên chip \\
+AXI4-Lite & Advanced eXtensible Interface 4 Lite & Giao diện bus thanh ghi chuẩn AMBA~4 không truyền cụm \\
+BRAM & Block Random Access Memory & Bộ nhớ RAM khối tích hợp sẵn trên FPGA \\
+CART & Classification and Regression Trees & Thuật toán xây dựng cây phân loại và hồi quy \\
+CLI & Command-Line Interface & Giao diện điều khiển qua dòng lệnh \\
+DRC & Design Rule Check & Kiểm tra quy tắc thiết kế phần cứng \\
+DSP & Digital Signal Processing & Khối xử lý tín hiệu số chuyên dụng trên FPGA \\
+ELF & Executable and Linkable Format & Định dạng tệp thực thi nhị phân cho hệ nhúng \\
+FF & Flip-Flop & Phần tử nhớ thanh ghi đồng bộ theo xung nhịp \\
+FPGA & Field-Programmable Gate Array & Mảng cổng logic khả trình \\
+FSM & Finite State Machine & Máy trạng thái hữu hạn \\
+GPIO & General-Purpose Input/Output & Cổng xuất/nhập tín hiệu số đa năng \\
+HW/SW & Hardware/Software & Phần cứng và phần mềm \\
+IP & Intellectual Property & Khối lõi thiết kế phần cứng có thể tái sử dụng \\
+IRQ & Interrupt Request & Tín hiệu yêu cầu ngắt gửi tới bộ xử lý \\
+JTAG & Joint Test Action Group & Chuẩn giao tiếp nạp cấu hình và gỡ lỗi phần cứng \\
+LUT & Look-Up Table & Bảng tra logic tổ hợp trên FPGA \\
+MMIO & Memory-Mapped Input/Output & Cơ chế truy xuất ngoại vi qua không gian địa chỉ nhớ \\
+OOB & Out-of-Bounds & Lỗi truy xuất vượt biên chỉ số cho phép \\
+RTL & Register-Transfer Level & Mức mô tả phần cứng chuyển thanh ghi \\
+SoC & System on Chip & Hệ thống tích hợp hoàn chỉnh trên một chip \\
+UART & Universal Asynchronous Receiver/Transmitter & Bộ truyền nhận nối tiếp bất đồng bộ \\
+W1C / W1P & Write-1-to-Clear / Write-1-to-Pulse & Ghi~1 để xóa cờ trạng thái / Ghi~1 phát xung đơn chu kỳ \\
+WHS / WNS & Worst Hold Slack / Worst Negative Slack & Độ dự phòng thời gian giữ và thiết lập xấu nhất \\
+XSim & Xilinx Simulator & Trình mô phỏng RTL tích hợp trong Vivado \\
 \bottomrule
-\end{tabularx}
-\end{table}
+\end{tabularx}\par}
 \newpage

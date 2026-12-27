@@ -28,27 +28,27 @@ Thực nghiệm trên Arty A7-35T \& benchmark & \texttt{COM13}: khớp 328/328 
 \subsection{Hạn chế của thiết kế hiện tại}
 
 \begin{enumerate}
-  \item \textbf{Chi phí giao dịch bus AXI4-Lite giới hạn hệ số tăng tốc mức hệ thống:} Dù lõi \texttt{dtree\_core} chỉ mất 3,39--3,73 chu kỳ/mẫu (nhanh hơn $>116\times$ so với phần mềm thuần C), việc MicroBlaze phải ghi từng thanh ghi \texttt{FEAT\_0}, \texttt{FEAT\_1}, \texttt{CTRL} rồi vòng hỏi \texttt{STATUS} và đọc \texttt{RESULT} cho từng mẫu làm tổng thời gian lên 151 chu kỳ/mẫu, giới hạn hệ số tăng tốc thực đo ở mức 2,63--2,87$\times$.
+  \item \textbf{Chi phí giao dịch bus AXI4-Lite giới hạn hệ số tăng tốc mức hệ thống:} Dù lõi \texttt{dtree\_core} chỉ mất 3,39--3,73 chu kỳ/mẫu và nhanh hơn trên $116\times$ so với phần mềm thuần C, việc MicroBlaze phải ghi từng thanh ghi \texttt{FEAT\_0}, \texttt{FEAT\_1}, \texttt{CTRL} rồi vòng hỏi \texttt{STATUS} và đọc \texttt{RESULT} cho từng mẫu khiến tổng thời gian tăng lên 151 chu kỳ/mẫu, giới hạn hệ số tăng tốc thực đo ở mức 2,63--2,87$\times$.
   \item \textbf{Giới hạn dung lượng bảng nút và số chiều đặc trưng:} Kiến trúc hiện cố định ở 15 nút, độ sâu tối đa 4 và 8 đặc trưng \texttt{int8} theo đúng yêu cầu đặc tả của Đề tài 84; các bài toán nhiều chiều hơn hoặc cần cây sâu hơn đòi hỏi mở rộng độ rộng trường địa chỉ nút và bổ sung thêm thanh ghi đặc trưng.
-  \item \textbf{Mô hình đơn cây dễ quá khớp trên dữ liệu phức tạp:} Cây quyết định đơn có độ chính xác cao trên Iris (98,67\,\%) và Wine (98,31\,\%), nhưng chưa khai thác sức mạnh tổng quát hóa của tập hợp nhiều cây (Random Forest / Gradient Boosted Trees).
-  \item \textbf{Cảnh báo DRC trên bản bitstream cũ và \texttt{TIMING-18} cho I/O chậm:} Bản bitstream thực đo ban đầu còn 1 cảnh báo \texttt{CFGBVS-1} (đã được bổ sung \texttt{CFGBVS}/\texttt{CONFIG\_VOLTAGE} vào \nolinkurl{constraints/arty_a7_35t.xdc} cho các lần biên dịch sau); ngoài ra 15 chân I/O tốc độ chậm (\texttt{SW/BTN/LED/UART/reset}) vẫn còn cảnh báo \texttt{TIMING-18} do chưa gắn \texttt{set\_false\_path}, hoàn toàn không ảnh hưởng hoạt động hệ thống.
+  \item \textbf{Mô hình đơn cây dễ quá khớp trên dữ liệu phức tạp:} Cây quyết định đơn đạt độ chính xác cao trên Iris ở mức 98,67\,\% và Wine ở mức 98,31\,\%, nhưng chưa khai thác được sức mạnh tổng quát hóa của tập hợp nhiều cây như Random Forest hay Gradient Boosted Trees.
+  \item \textbf{Cảnh báo DRC trên bản bitstream cũ và \texttt{TIMING-18} cho I/O chậm:} Bản bitstream thực đo ban đầu còn 1 cảnh báo \texttt{CFGBVS-1}, nhưng cả \texttt{CFGBVS} và \texttt{CONFIG\_VOLTAGE} đã được bổ sung đầy đủ vào \nolinkurl{constraints/arty_a7_35t.xdc} cho các lần biên dịch sau. Ngoài ra, 15 chân I/O tốc độ chậm gồm \texttt{SW}, \texttt{BTN}, \texttt{LED}, \texttt{UART} và \texttt{reset} vẫn còn cảnh báo \texttt{TIMING-18} do chưa gắn \texttt{set\_false\_path}, hoàn toàn không ảnh hưởng hoạt động hệ thống.
 \end{enumerate}
 
 \subsection{Hướng phát triển}
 
 \begin{itemize}
-  \item \textbf{Bổ sung giao diện AXI4-Stream kết hợp DMA:} Cho phép đẩy liên tục luồng mẫu đặc trưng trực tiếp vào lõi \texttt{dtree\_core} theo đường ống (\textit{pipelined streaming}) không qua vòng hỏi từng mẫu của CPU, mở khóa hệ số tăng tốc thực tế tiến sát giới hạn phần cứng $>100\times$.
-  \item \textbf{Mở rộng thành bộ tăng tốc Rừng ngẫu nhiên (Random Forest):} Tận dụng hơn 89\,\% tài nguyên LUT và toàn bộ 90 khối DSP48E1 còn trống trên Artix-7 35T để nhân bản song song $M$ lõi \texttt{dtree\_core} kết hợp khối biểu quyết đa số (\textit{majority voter}) ở đầu ra.
+  \item \textbf{Bổ sung giao diện AXI4-Stream kết hợp DMA:} Cho phép đẩy liên tục luồng mẫu đặc trưng trực tiếp vào lõi \texttt{dtree\_core} theo đường ống không qua vòng hỏi từng mẫu của CPU, mở khóa hệ số tăng tốc thực tế tiến sát giới hạn phần cứng trên $100\times$.
+  \item \textbf{Mở rộng thành bộ tăng tốc Rừng ngẫu nhiên:} Tận dụng hơn 89\,\% tài nguyên LUT và toàn bộ 90 khối DSP48E1 còn trống trên Artix-7 35T để nhân bản song song $M$ lõi \texttt{dtree\_core} kết hợp khối biểu quyết đa số ở đầu ra.
   \item \textbf{Lưu trữ cấu hình mô hình bền vững trên QSPI Flash:} Cho phép hệ thống tự khởi động và nạp sẵn bảng nút đã huấn luyện khi cấp nguồn độc lập mà không cần kết nối PC.
 \end{itemize}
 
 \subsection{Kết luận}
 
-Đề tài 84 đã hoàn thành trọn vẹn chuỗi đồng thiết kế phần cứng -- phần mềm cho khối IP suy luận cây quyết định số nguyên \texttt{int8} (\texttt{dtree\_ip}) trên kit FPGA Digilent Arty A7-35T. Toàn bộ kết quả kiểm chứng nhất quán tuyệt đối qua cả ba tầng: huấn luyện lượng tử hóa không sai số trên Python (328/328 mẫu khớp Golden Model), mô phỏng RTL trên Vivado XSim~2025.2 (13/13 ca đơn vị lõi, 150/150 Iris và 178/178 Wine nạp nóng với 0 lỗi), triển khai phần cứng gọn nhẹ đạt định thời cao (\texttt{dtree\_ip\_0} chỉ chiếm 511\,LUT, 662\,FF, 0\,BRAM, 0\,DSP, 6\,mW; toàn SoC đạt WNS = $+1{,}966$\,ns, công suất 0,204\,W) và thử nghiệm trực tiếp trên bo mạch thật (khớp 100\,\% 328 mẫu, tăng tốc 2,63$\times$--2,87$\times$ mức hệ thống và $>116\times$ mức lõi, nạp nóng mô hình qua UART và trình diễn trực quan trên \texttt{SW/BTN/LD}).
+Đề tài 84 đã hoàn thành trọn vẹn chuỗi đồng thiết kế phần cứng -- phần mềm cho khối IP suy luận cây quyết định số nguyên \texttt{int8} mang tên \texttt{dtree\_ip} trên kit FPGA Digilent Arty A7-35T. Kết quả kiểm chứng đạt độ nhất quán tuyệt đối qua ba tầng từ huấn luyện lượng tử hóa trên Python khớp 328/328 mẫu với Golden Model đến mô phỏng RTL trên Vivado XSim~2025.2 đạt 13/13 ca đơn vị lõi, 150/150 mẫu Iris và 178/178 mẫu Wine nạp nóng với 0 lỗi. Sau tổng hợp và đặt mạch, khối \texttt{dtree\_ip\_0} chỉ chiếm 511\,LUT, 662\,FF, 0\,BRAM, 0\,DSP và tiêu thụ 6\,mW, còn toàn hệ thống SoC đóng định thời với $\text{WNS} = +1{,}966$\,ns và tổng công suất 0,204\,W. Trên bo mạch thật qua cổng \texttt{COM13}, hệ thống khớp 100\,\% toàn bộ 328 mẫu, tăng tốc 2,63$\times$--2,87$\times$ ở mức hệ thống và trên $116\times$ ở mức lõi, đồng thời hỗ trợ nạp nóng mô hình qua UART và trình diễn trực quan trên \texttt{SW/BTN/LD}.
 
 \subsection{Tài nguyên mã nguồn và video trình diễn}
 
 \begin{itemize}
-  \item \textbf{Kho mã nguồn GitHub (RTL, kịch bản Vivado/Vitis, firmware C, Python và tài liệu):} \url{https://github.com/VanTungg/TKHTN_DeTai84}
-  \item \textbf{Video trình diễn thực nghiệm trên Arty A7-35T (đổi mô hình nóng \texttt{BTN1}, kiểm thử \texttt{WINE} và \texttt{IRIS} qua \texttt{SW/BTN/LD} và UART):} \url{https://youtu.be/zhKzwC9xaIc}
+  \item \textbf{Kho mã nguồn GitHub} chứa toàn bộ RTL, kịch bản Vivado/Vitis, firmware C, Python và tài liệu: \url{https://github.com/VanTungg/TKHTN_DeTai84}
+  \item \textbf{Video trình diễn thực nghiệm trên Arty A7-35T} ghi nhận thao tác đổi mô hình nóng bằng \texttt{BTN1}, kiểm thử \texttt{WINE} và \texttt{IRIS} qua \texttt{SW/BTN/LD} và UART: \url{https://youtu.be/zhKzwC9xaIc}
 \end{itemize}
