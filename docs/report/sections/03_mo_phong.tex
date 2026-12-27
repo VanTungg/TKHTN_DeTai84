@@ -54,16 +54,25 @@ Hình~\ref{fig:xsim_log} xác nhận nhật ký chạy thực tế của \texttt
 \label{fig:xsim_wave}
 \end{figure}
 
-Để trực quan hóa hoạt động ở mức giao thức bus trong \texttt{tb\_dtree\_axi\_ip}, Hình~\ref{fig:xsim_axi_wave} dựng lại trực tiếp dạng sóng từ vết VCD mô phỏng trên XSim~v2025.2 tại hai cửa sổ thời gian then chốt:
+Để trực quan hóa hoạt động ở mức giao thức bus trong \texttt{tb\_dtree\_axi\_ip}, Hình~\ref{fig:xsim_axi_wave} ghi nhận trực tiếp dạng sóng mô phỏng thực tế trên giao diện Vivado XSim~2025.2 tại hai cửa sổ thời gian then chốt:
 \begin{itemize}
-  \item \textbf{Pha 1--2 (60--255\,ns, Hình~\ref{fig:xsim_axi_wave}a):} Khối IP trả đúng \texttt{VERSION = 0x44540084} ở 70--85\,ns; tiếp nhận ghi \texttt{AW} trước \texttt{W} ở 100--135\,ns (\texttt{FEAT\_0 = 0x11223344}) và ghi \texttt{W} trước \texttt{AW} ở 180--215\,ns kèm mặt nạ \texttt{WSTRB = 4'b1010}, cập nhật chọn lọc hai byte cao/thấp từ \texttt{0xAA00BB00} thành \texttt{0xAA22BB44} (đọc xác nhận tại 230--245\,ns) mà không bế tắc bus.
-  \item \textbf{Pha 5 (31.115--31.245\,ns, Hình~\ref{fig:xsim_axi_wave}b):} Sau khi đọc kết quả mẫu Iris cuối cùng \texttt{\#149} (\texttt{0x00040832}: lớp 2, lá 8, 5 chu kỳ; \texttt{irq = 1}, \texttt{led\_out = 4'b1010}), master ghi W1C giá trị \texttt{0x00000002} vào \texttt{STATUS} lúc 31.160\,ns làm \texttt{irq} và \texttt{led\_out[3]} hạ sạch về \texttt{0} tại 31.175\,ns, trước khi nạp nóng \texttt{Wine NODE[0]} ở 31.220\,ns.
+  \item \textbf{Pha 1--2 (0--305\,ns, Hình~\ref{fig:xsim_axi_wave}a):} Khối IP trả đúng \texttt{VERSION = 0x44540084} ở 70--85\,ns; tiếp nhận ghi \texttt{AW} trước \texttt{W} ở 100--135\,ns (\texttt{FEAT\_0 = 0x11223344}) và ghi \texttt{W} trước \texttt{AW} ở 180--215\,ns kèm mặt nạ \texttt{WSTRB = 4'b1010}, cập nhật chọn lọc hai byte cao/thấp từ \texttt{0xAA00BB00} thành \texttt{0xAA22BB44} (đọc xác nhận tại 230--245\,ns) mà không bế tắc bus, rồi bắt đầu nạp bảng nút Iris từ địa chỉ \texttt{0x40}.
+  \item \textbf{Pha 5 (31.020--31.330\,ns, Hình~\ref{fig:xsim_axi_wave}b):} Sau khi đọc kết quả mẫu Iris cuối cùng \texttt{\#149} (\texttt{0x00040832}: lớp 2, lá 8, 5 chu kỳ; \texttt{irq = 1}, \texttt{led\_out = 0xA}), master ghi W1C giá trị \texttt{0x00000002} vào \texttt{STATUS} (\texttt{0x04}) lúc 31.160\,ns làm \texttt{irq} hạ sạch về \texttt{0} và \texttt{led\_out} về \texttt{0x2} tại 31.175\,ns, rồi đọc xác nhận \texttt{STATUS = 0} trước khi nạp nóng bảng nút Wine (\texttt{0x40, 0x44, 0x48, 0x4C, 0x50...}).
 \end{itemize}
 
 \begin{figure}[H]
 \centering
-\imgframe[width=0.99\textwidth]{fig_xsim_axi_wave.png}
-\caption{Dạng sóng giao thức AXI4-Lite và ngắt \texttt{IRQ}/W1C trích xuất từ vết VCD mô phỏng \texttt{tb\_dtree\_axi\_ip} trên Vivado XSim~2025.2}
+\begin{subfigure}[b]{0.99\textwidth}
+  \centering
+  \imgframe[width=\textwidth]{fig_xsim_axi_wave_p1.png}
+  \caption{Pha 1--2 (0--305\,ns): Đọc \texttt{VERSION}, bắt tay \texttt{AW$\rightarrow$W}, \texttt{W$\rightarrow$AW} và mặt nạ \texttt{WSTRB = 0xA}}
+\end{subfigure}\\[6pt]
+\begin{subfigure}[b]{0.99\textwidth}
+  \centering
+  \imgframe[width=\textwidth]{fig_xsim_axi_wave_p5.png}
+  \caption{Pha 5 (31.020--31.330\,ns): Ngắt \texttt{irq}, ghi W1C xóa cờ \texttt{DONE} và nạp nóng bảng nút Wine}
+\end{subfigure}
+\caption{Dạng sóng giao thức AXI4-Lite và ngắt \texttt{IRQ}/W1C chụp trực tiếp từ Vivado XSim~2025.2 (\texttt{tb\_dtree\_axi\_ip})}
 \label{fig:xsim_axi_wave}
 \end{figure}
 
