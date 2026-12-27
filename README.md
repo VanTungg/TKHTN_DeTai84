@@ -65,8 +65,8 @@ Hệ thống vận hành theo 4 lớp đồng bộ từ huấn luyện ngoại t
 
 ### 2.4. Video trình diễn, Hình ảnh bằng chứng & Báo cáo
 
-- **Báo cáo chi tiết (35 trang, thuần đen trắng):** [BaoCao_DeTai84_dtree_ip.pdf](docs/report/BaoCao_DeTai84_dtree_ip.pdf)
-- **Video trình diễn thực tế trên Arty A7-35T (đổi mô hình nóng `BTN1`, kiểm thử `WINE` & `IRIS` qua `SW/BTN/LD` và UART):** [Xem video demo trên YouTube](https://youtu.be/zhKzwC9xaIc?si=-vBMAuCtt8gmaID6)
+- **Báo cáo kỹ thuật (PDF):** [BaoCao_DeTai84_dtree_ip.pdf](docs/report/BaoCao_DeTai84_dtree_ip.pdf)
+- **Video trình diễn phần cứng:** [YouTube — Demo Arty A7-35T (BTN1, WINE & IRIS)](https://youtu.be/zhKzwC9xaIc?si=-vBMAuCtt8gmaID6)
 
 | Sơ đồ khối MicroBlaze SoC (`design_1.bd`) | Hai cây quyết định `int8` (Iris & Wine) |
 | :---: | :---: |
@@ -80,7 +80,7 @@ Hệ thống vận hành theo 4 lớp đồng bộ từ huấn luyện ngoại t
 | :---: | :---: | :---: |
 | ![Board Class 0](docs/report/figures/fig_board_c0.jpg) | ![Board Class 1](docs/report/figures/fig_board_c1.jpg) | ![Board Class 2](docs/report/figures/fig_board_c2.jpg) |
 
-> Đầy đủ ảnh chụp dạng sóng XSIM, Address Editor, Utilization/Timing/Power trên Vivado và nạp nóng mô hình qua UART được lưu trong [`docs/report/figures/`](docs/report/figures/).
+> Toàn bộ ảnh dạng sóng XSIM, kết quả tổng hợp Vivado và thực nghiệm UART được lưu tại [`docs/report/figures/`](docs/report/figures/).
 
 ---
 
@@ -95,8 +95,8 @@ DeTai84/
 ├── python/                              # datasets.py, hw_golden_model.py, train_and_export.py, serial_demo.py
 ├── scripts/                             # Các kịch bản tự động hóa (.bat, .tcl, .py)
 ├── dtree_soc/.../impl_1/                # Bitstream design_1_wrapper.bit & báo cáo routed (power, drc, route)
-├── vitis_ws/dtree_app/build/            # Tệp thực thi dtree_app.elf sẵn nạp xuống kit
-└── docs/                                # Báo cáo Vivado (.rpt), ảnh cây và báo cáo LaTeX/PDF hoàn chỉnh
+├── vitis_ws/dtree_app/build/            # Tệp thực thi dtree_app.elf
+└── docs/                                # Báo cáo Vivado (.rpt), ảnh cây và báo cáo LaTeX/PDF
 ```
 
 ---
