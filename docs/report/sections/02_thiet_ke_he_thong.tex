@@ -169,7 +169,14 @@ Mỗi nút trong bảng \texttt{node\_mem[0..14]} chiếm trọn 1 từ 32-bit c
 \label{tab:nodeword}
 \end{table}
 
-Hai bộ dữ liệu chuẩn từ UCI Machine Learning Repository \cite{uci_iris,uci_wine} được dùng để kiểm chứng toàn diện cả hai chế độ đặc trưng của khối IP. Bộ UCI Iris gồm 150 mẫu thuộc 3 lớp với 4 đặc trưng là \texttt{sepal\_len}, \texttt{sepal\_wid}, \texttt{petal\_len} và \texttt{petal\_wid}; trong khi bộ UCI Wine gồm 178 mẫu thuộc 3 lớp với 8 đặc trưng gồm \texttt{alcohol}, \texttt{malic\_acid}, \texttt{alcalinity}, \texttt{flavanoids}, \texttt{color\_int}, \texttt{hue}, \texttt{od280\_od315} và \texttt{proline}. Bảng~\ref{tab:ml_results} và Hình~\ref{fig:trees} tổng hợp kết quả huấn luyện trực tiếp từ \nolinkurl{python/train_and_export.py}.
+Hai bộ dữ liệu chuẩn từ UCI Machine Learning Repository \cite{uci_iris,uci_wine} được dùng để kiểm chứng toàn diện cả hai chế độ đặc trưng của khối IP. Bộ UCI Iris gồm 150 mẫu thuộc 3 lớp với 4 đặc trưng là \texttt{sepal\_len}, \texttt{sepal\_wid}, \texttt{petal\_len} và \texttt{petal\_wid}; trong khi bộ UCI Wine gồm 178 mẫu thuộc 3 lớp với 8 đặc trưng gồm \texttt{alcohol}, \texttt{malic\_acid}, \texttt{alcalinity}, \texttt{flavanoids}, \texttt{color\_int}, \texttt{hue}, \texttt{od280\_od315} và \texttt{proline}. Hình~\ref{fig:flow_python} mô tả quy trình tách tập huấn luyện/kiểm thử trước khi tính biên lượng tử hóa \texttt{int8} (tránh rò rỉ dữ liệu), huấn luyện cây CART và kiểm chứng nhất quán bit với mô hình tham chiếu Golden; Bảng~\ref{tab:ml_results} và Hình~\ref{fig:trees} tổng hợp kết quả huấn luyện trực tiếp từ \nolinkurl{python/train_and_export.py}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{fig_flow_python.png}
+\caption{Lưu đồ thuật toán huấn luyện, lượng tử hóa \texttt{int8} và kiểm chứng mô hình trên Python (\texttt{train\_and\_export.py})}
+\label{fig:flow_python}
+\end{figure}
 
 \begin{table}[H]
 \centering
@@ -290,7 +297,14 @@ Bảng nút trên Block RAM \cite{saqib_tc2015,owaida_fpl2017} & $\ge 2$ chu k�
 \end{algorithmic}
 \end{algorithm}
 
-Thứ tự ưu tiên trong Thuật toán~\ref{alg:traverse} giải quyết triệt để hai tình huống biên: kiểm tra \texttt{curr\_idx >= 15} đặt trước \texttt{cur\_is\_leaf} để tránh đọc rác ngoài mảng, còn kiểm tra \texttt{cur\_is\_leaf} đặt trước \texttt{step\_cnt == 4} để một nút lá nằm tại độ sâu 4 sau đúng 4 phép so sánh vẫn hoàn tất hợp lệ thay vì bị báo lỗi vòng lặp.
+Thứ tự ưu tiên trong Thuật toán~\ref{alg:traverse} giải quyết triệt để hai tình huống biên: kiểm tra \texttt{curr\_idx >= 15} đặt trước \texttt{cur\_is\_leaf} để tránh đọc rác ngoài mảng, còn kiểm tra \texttt{cur\_is\_leaf} đặt trước \texttt{step\_cnt == 4} để một nút lá nằm tại độ sâu 4 sau đúng 4 phép so sánh vẫn hoàn tất hợp lệ thay vì bị báo lỗi vòng lặp. Toàn bộ luồng chuyển trạng thái, rẽ nhánh số nguyên có dấu và xử lý lỗi trong lõi phần cứng được trực quan hóa tại Hình~\ref{fig:flow_rtl}.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.84\textwidth]{fig_flow_rtl_core.png}
+\caption{Lưu đồ thuật toán duyệt cây quyết định \texttt{int8} và bảo vệ lỗi trong lõi phần cứng \texttt{dtree\_core}}
+\label{fig:flow_rtl}
+\end{figure}
 
 \subsection{Giao diện AXI4-Lite (\texttt{dtree\_axi\_lite}) và kỹ thuật chống xung đột thanh ghi}
 
@@ -359,3 +373,12 @@ Firmware trên MicroBlaze biên dịch bằng \texttt{mb-gcc -O2 -Wall -Wextra} 
   \item \textbf{Ứng dụng điều khiển chính trong \nolinkurl{firmware/src/main.c}:} Ngay khi khởi động, chương trình tự động xác thực \texttt{VERSION}, chạy Self-Test, kiểm chứng toàn bộ 150 mẫu Iris và nạp nóng 178 mẫu Wine kèm đo chu kỳ bằng \texttt{axi\_timer\_0}. Sau đó, chương trình vào vòng lặp phục vụ đồng thời giao diện vật lý trên kit, trong đó \texttt{SW[3:0]} chọn chỉ số mẫu, \texttt{BTN0} chạy suy luận và \texttt{BTN1} chuyển đổi mô hình, cùng trình đơn tương tác UART gồm 5 phím lệnh: phím \texttt{1} chạy lại toàn bộ kiểm chứng; phím \texttt{2} chuyển đổi nóng Iris và Wine; phím \texttt{3} nhập tay 4 hoặc 8 đặc trưng \texttt{int8}; phím \texttt{4} nạp nóng 15 từ hex mới qua UART kèm đọc ngược xác nhận; và phím \texttt{5} in giải mã toàn bộ \texttt{NODE\_MEM[0..14]}.
   \item \textbf{Công cụ phía PC \nolinkurl{python/serial_demo.py}:} Hỗ trợ hai chế độ vận hành gồm kiểm thử ngoại tuyến \texttt{--mock --batch} đối chiếu 328/328 mẫu với Golden Model không cần phần cứng, và chế độ giao tiếp nối tiếp \texttt{--port COM13 --upload-model \{iris,wine\}} tự động gửi lệnh \texttt{4} cùng 15 dòng hex của mô hình mới xuống FPGA.
 \end{itemize}
+
+Hình~\ref{fig:flow_fw} trình bày lưu đồ vận hành đầy đủ của chương trình điều khiển trên MicroBlaze từ lúc khởi động, tự kiểm chứng hệ thống cho đến vòng lặp xử lý các yêu cầu nạp mô hình và suy luận tương tác qua nút nhấn và UART.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.84\textwidth]{fig_flow_firmware.png}
+\caption{Lưu đồ điều khiển phần mềm nhúng bare-metal trên MicroBlaze (\texttt{firmware/src/main.c})}
+\label{fig:flow_fw}
+\end{figure}
