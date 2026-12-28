@@ -105,7 +105,7 @@ Bảng~\ref{tab:modules} tổng hợp đầy đủ vai trò của 3 module RTL, 
 \texttt{tb\_dtree\_core.v} & Verilog (XSim) & Kiểm thử đơn vị 13 ca biên: \texttt{-128/+127}, \texttt{<=}, sâu 4, tiêm lỗi vòng lặp, vượt biên, \texttt{soft\_rst} \\
 \texttt{tb\_dtree\_axi\_ip.v} & Verilog (XSim) & Kiểm thử toàn IP qua AXI4-Lite: 3 kiểu bắt tay, \texttt{WSTRB}, 150 mẫu Iris, nạp nóng 178 mẫu Wine \\
 \texttt{dtree\_driver.h/.c} & C bare-metal (Vitis) & Trình điều khiển thanh ghi, tự kiểm tra phần cứng \texttt{dtree\_hw\_selftest()}, hàm tham chiếu thuần C \\
-\texttt{main.c}, \texttt{dtree\_models.h} & C bare-metal (Vitis) & Tự kiểm chứng khi boot, benchmark \texttt{AXI Timer}, menu UART \texttt{1..5}, quét \texttt{SW0..3}/\texttt{BTN0..1} \\
+\texttt{main.c}, \texttt{dtree\_models.h} & C bare-metal (Vitis) & Tự kiểm chứng khi khởi động, đo hiệu năng \texttt{AXI Timer}, trình đơn UART \texttt{1..5}, quét \texttt{SW0..3}/\texttt{BTN0..1} \\
 \texttt{datasets.py} & Python 3.14 (PC) & Nạp tập dữ liệu chuẩn UCI Iris (150$\times$4) và UCI Wine (178$\times$8 đặc trưng) nội bộ không cần tải mạng \\
 \texttt{hw\_golden\_model.py} & Python 3.14 (PC) & Mô phỏng chính xác từng bit và chu kỳ của \texttt{dtree\_core.v} dùng làm chuẩn đối chiếu \\
 \texttt{train\_and\_export.py} & Python 3.14 (PC) & Huấn luyện CART trực tiếp trên \texttt{int8}, xuất \texttt{.mem}/\texttt{.h}/hình cây, đối chiếu Golden Model \\
@@ -181,7 +181,7 @@ Hai bộ dữ liệu chuẩn từ UCI Machine Learning Repository \cite{uci_iris
 \begin{table}[H]
 \centering
 \scriptsize
-\begin{tabularx}{\textwidth}{@{}lccccX@{}}
+\begin{tabularx}{\textwidth}{@{}lcccc>{\RaggedRight\arraybackslash}X@{}}
 \toprule
 \textbf{Tập dữ liệu} & \textbf{Mẫu / Đặc trưng} & \textbf{Nút / Độ sâu} & \textbf{Chính xác (Train / Test / Toàn tập)} & \textbf{Khớp Golden} & \textbf{Độ trễ lõi TB (100\,MHz)} \\
 \midrule
@@ -286,7 +286,7 @@ Bảng nút trên Block RAM \cite{saqib_tc2015,owaida_fpl2017} & $\ge 2$ chu k�
   \ElsIf{$\texttt{cur\_is\_leaf} == 1$} \Comment{Ưu tiên 2: gặp nút lá hợp lệ}
     \State $\texttt{class\_out} \leftarrow \texttt{cur\_class}$; chốt \texttt{leaf\_idx, steps, cycles}; chuyển \texttt{S\_FINISH}
   \ElsIf{$\texttt{step\_cnt} == 4$} \Comment{Ưu tiên 3: chống treo vòng lặp vượt độ sâu 4}
-    \State $\texttt{err} \leftarrow 1$; $\texttt{err\_code} \leftarrow \texttt{2'b10}$ (\texttt{ERR\_MAX\_DEPTH}); $\texttt{class\_out} \leftarrow 0$; chốt trạng thái; chuyển \texttt{S\_FINISH}
+    \State $\texttt{err} \leftarrow 1$; $\texttt{err\_code} \leftarrow \texttt{2'b10}$ (\texttt{ERR\_MAX\_DEPTH}); $\texttt{class\_out} \leftarrow 0$; chốt kết quả; sang \texttt{S\_FINISH}
   \Else \Comment{Ưu tiên 4: rẽ nhánh số nguyên có dấu 8-bit}
     \State Chọn $\texttt{sel\_feat} \leftarrow x[\texttt{cur\_feat\_id}]$ qua Mux 8:1
     \State $\texttt{go\_left} \leftarrow (\texttt{\$signed(sel\_feat)} \le \texttt{\$signed(cur\_thresh)})$
@@ -306,7 +306,7 @@ Thứ tự ưu tiên trong Thuật toán~\ref{alg:traverse} giải quyết tri�
 \label{fig:flow_rtl}
 \end{figure}
 
-\subsection{Giao diện AXI4-Lite (\texttt{dtree\_axi\_lite}) và kỹ thuật chống xung đột thanh ghi}
+\subsection{Giao diện AXI4-Lite và kỹ thuật chống xung đột thanh ghi}
 
 Khối \texttt{dtree\_axi\_lite.v} dùng không gian địa chỉ 7-bit với \texttt{C\_S\_AXI\_ADDR\_WIDTH = 7} và giải mã theo chỉ số từ \texttt{addr[6:2]}, áp dụng ba cơ chế bảo đảm độ tin cậy ở mức giao thức bus:
 \begin{enumerate}
@@ -370,7 +370,7 @@ Về chiến lược Reset, toàn hệ thống chạy đồng bộ trong một m
 Firmware trên MicroBlaze biên dịch bằng \texttt{mb-gcc -O2 -Wall -Wextra} theo luồng System Device Tree trong Vitis~2025.2, tổ chức thành ba lớp rõ ràng:
 \begin{itemize}
   \item \textbf{Lớp trình điều khiển trong \nolinkurl{firmware/src/dtree_driver.h/.c}:} Đóng gói các hàm thao tác thanh ghi gồm \texttt{dtree\_check\_version}, \texttt{dtree\_load\_tree}, \texttt{dtree\_verify\_tree} và \texttt{dtree\_predict\_packed}; tích hợp hàm tự chẩn đoán phần cứng \texttt{dtree\_hw\_selftest()} để kiểm tra các biên \texttt{-128/-127}, vòng lặp \texttt{0->1->0} và vượt biên \texttt{idx=15}; đồng thời cài đặt hàm thuần C \texttt{dtree\_sw\_predict\_packed()} dùng chung cấu trúc mảng \texttt{NODE\_WORD} để đối chuẩn công bằng với phần cứng.
-  \item \textbf{Ứng dụng điều khiển chính trong \nolinkurl{firmware/src/main.c}:} Ngay khi khởi động, chương trình tự động xác thực \texttt{VERSION}, chạy Self-Test, kiểm chứng toàn bộ 150 mẫu Iris và nạp nóng 178 mẫu Wine kèm đo chu kỳ bằng \texttt{axi\_timer\_0}. Sau đó, chương trình vào vòng lặp phục vụ đồng thời giao diện vật lý trên kit, trong đó \texttt{SW[3:0]} chọn chỉ số mẫu, \texttt{BTN0} chạy suy luận và \texttt{BTN1} chuyển đổi mô hình, cùng trình đơn tương tác UART gồm 5 phím lệnh: phím \texttt{1} chạy lại toàn bộ kiểm chứng; phím \texttt{2} chuyển đổi nóng Iris và Wine; phím \texttt{3} nhập tay 4 hoặc 8 đặc trưng \texttt{int8}; phím \texttt{4} nạp nóng 15 từ hex mới qua UART kèm đọc ngược xác nhận; và phím \texttt{5} in giải mã toàn bộ \texttt{NODE\_MEM[0..14]}.
+  \item \textbf{Ứng dụng điều khiển chính trong \nolinkurl{firmware/src/main.c}:} Ngay khi khởi động, chương trình tự động xác thực \texttt{VERSION}, chạy tự chẩn đoán phần cứng, kiểm chứng toàn bộ 150 mẫu Iris và nạp nóng 178 mẫu Wine kèm đo chu kỳ bằng \texttt{axi\_timer\_0}. Sau đó, chương trình vào vòng lặp phục vụ đồng thời giao diện vật lý trên kit, trong đó \texttt{SW[3:0]} chọn chỉ số mẫu, \texttt{BTN0} chạy suy luận và \texttt{BTN1} chuyển đổi mô hình, cùng trình đơn tương tác UART gồm 5 phím lệnh: phím \texttt{1} chạy lại toàn bộ kiểm chứng; phím \texttt{2} chuyển đổi nóng Iris và Wine; phím \texttt{3} nhập tay 4 hoặc 8 đặc trưng \texttt{int8}; phím \texttt{4} nạp nóng 15 từ hex mới qua UART kèm đọc ngược xác nhận; và phím \texttt{5} in giải mã toàn bộ \texttt{NODE\_MEM[0..14]}.
   \item \textbf{Công cụ phía PC \nolinkurl{python/serial_demo.py}:} Hỗ trợ hai chế độ vận hành gồm kiểm thử ngoại tuyến \texttt{--mock --batch} đối chiếu 328/328 mẫu với Golden Model không cần phần cứng, và chế độ giao tiếp nối tiếp \texttt{--port COM13 --upload-model \{iris,wine\}} tự động gửi lệnh \texttt{4} cùng 15 dòng hex của mô hình mới xuống FPGA.
 \end{itemize}
 

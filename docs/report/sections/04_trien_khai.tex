@@ -108,6 +108,12 @@ Công suất trên chip & 0,204\,W & --- & --- & Động 0,142\,W (MMCM 0,106\,W
 \label{tab:fpga_metrics}
 \end{table}
 
+Từ chu kỳ xung nhịp mục tiêu $T_{\text{clk}} = 10\,\text{ns}$ và độ dự phòng thiết lập xấu nhất $\text{WNS} = +1{,}966\,\text{ns}$, tần số hoạt động cực đại ước lượng của toàn hệ thống được xác định theo công thức~\eqref{eq:fmax}:
+\begin{equation}
+  F_{\max} = \frac{1}{T_{\text{clk}} - \text{WNS}} = \frac{1}{10 - 1{,}966}\,\text{GHz} \approx 124{,}5\,\text{MHz}.
+  \label{eq:fmax}
+\end{equation}
+
 Về kiểm tra chất lượng mạch, báo cáo DRC trong \nolinkurl{design_1_wrapper_drc_routed.rpt} của bản bitstream đã đo kiểm đạt \textbf{0 Error, 0 Critical Warning}, chỉ ghi nhận 1 cảnh báo tiêu chuẩn dòng Artix-7 là \texttt{CFGBVS-1}; cả hai thuộc tính \texttt{CFGBVS = VCCO} và \texttt{CONFIG\_VOLTAGE = 3.3} hiện đã được bổ sung đầy đủ vào \nolinkurl{constraints/arty_a7_35t.xdc} cho các lần tổng hợp lại tiếp theo. Báo cáo Methodology trong \nolinkurl{docs/timing_summary.rpt} đạt 0 lỗi nghiêm trọng và chỉ xuất hiện các cảnh báo thông thường của hệ thống MicroBlaze gồm \texttt{LUTAR-1} và \texttt{TIMING-9} từ khối gỡ lỗi JTAG \texttt{mdm\_1}, cùng \texttt{TIMING-18} cho 15 cổng I/O tốc độ chậm như \texttt{SW}, \texttt{BTN}, \texttt{LED}, \texttt{UART} và \texttt{reset}. Hình~\ref{fig:vivado_reports} minh họa đầy đủ ba báo cáo phân cấp tài nguyên, định thời và công suất trên Vivado~2025.2.
 
 \begin{figure}[H]
@@ -137,7 +143,12 @@ Về kiểm tra chất lượng mạch, báo cáo DRC trong \nolinkurl{design_1_
 
 Sau khi nạp bitstream \texttt{design\_1\_wrapper.bit} và firmware \texttt{dtree\_app.elf} lên kit Arty A7-35T qua JTAG bằng kịch bản \nolinkurl{scripts/program_arty35.bat}, toàn bộ các kịch bản kiểm chứng chức năng và đối chuẩn hiệu năng đã được thực thi trực tiếp trên phần cứng qua cổng USB-UART \texttt{COM13} ở tốc độ 115.200\,bps, khung 8N1.
 
-Bảng~\ref{tab:hil_bench} tổng hợp số liệu đối chuẩn hiệu năng thực đo bằng \texttt{axi\_timer\_0} ở 100\,MHz, trích trực tiếp từ nhật ký thực nghiệm tại Hình~\ref{fig:uart_test_1}a. Trên cả hai tập dữ liệu chuẩn, phần cứng \texttt{dtree\_ip\_0} đều đạt tỷ lệ trùng khớp \textbf{100\,\%} cho toàn bộ 328/328 mẫu so với Python Golden Model và hàm thuần C. Khi đã tính đủ chi phí CPU và bus AXI4-Lite, hệ số tăng tốc toàn hệ thống đạt \textbf{2,63$\times$} trên tập Iris và \textbf{2,87$\times$} trên tập Wine, trong khi riêng lõi phần cứng nhanh hơn trên \textbf{116$\times$} so với thực thi thuần phần mềm trên MicroBlaze.
+Bảng~\ref{tab:hil_bench} tổng hợp số liệu đối chuẩn hiệu năng thực đo bằng \texttt{axi\_timer\_0} ở 100\,MHz, trích trực tiếp từ nhật ký thực nghiệm tại Hình~\ref{fig:uart_test_1}a. Trên cả hai tập dữ liệu chuẩn, phần cứng \texttt{dtree\_ip\_0} đều đạt tỷ lệ trùng khớp \textbf{100\,\%} cho toàn bộ 328/328 mẫu so với Python Golden Model và hàm thuần C. Hệ số tăng tốc mức hệ thống $S_{\text{sys}}$ và mức lõi phần cứng $S_{\text{core}}$ được xác định theo công thức~\eqref{eq:speedup}:
+\begin{equation}
+  S_{\text{sys}} = \frac{C_{\text{SW}}}{C_{\text{HW}}}, \qquad S_{\text{core}} = \frac{\bar{C}_{\text{SW}}}{\bar{C}_{\text{core}}},
+  \label{eq:speedup}
+\end{equation}
+trong đó $C_{\text{SW}}$ và $C_{\text{HW}}$ là tổng số chu kỳ thực thi trên toàn bộ lô mẫu của phần mềm thuần C và phần cứng qua AXI4-Lite, còn $\bar{C}_{\text{SW}}$ và $\bar{C}_{\text{core}}$ lần lượt là độ trễ trung bình mỗi mẫu của hàm C và riêng lõi \texttt{dtree\_core}. Theo công thức này, hệ số tăng tốc toàn hệ thống đạt \textbf{2,63$\times$} trên tập Iris và \textbf{2,87$\times$} trên tập Wine, trong khi riêng lõi phần cứng nhanh hơn trên \textbf{116$\times$} so với thực thi thuần phần mềm trên MicroBlaze.
 
 \begin{table}[H]
 \centering
@@ -166,7 +177,7 @@ Bảng~\ref{tab:ops_test} tóm tắt toàn bộ năm kịch bản vận hành th
 \toprule
 \textbf{Kịch bản kiểm thử} & \textbf{Kết quả quan sát thực tế trên Terminal \texttt{COM13} và kit Arty A7-35T} & \textbf{Kết luận} \\
 \midrule
-1. Khởi động \& Self-Test & \texttt{VERSION = 0x44540084 @ 0x00020000}; đạt biên \texttt{int8}, khóa vòng lặp \& OOB; khớp 150/150 Iris \& 178/178 Wine (Hình~\ref{fig:uart_test_1}a) & Đạt \\
+1. Khởi động \& Tự chẩn đoán phần cứng & \texttt{VERSION = 0x44540084 @ 0x00020000}; đạt biên \texttt{int8}, khóa vòng lặp \& OOB; khớp 150/150 Iris \& 178/178 Wine (Hình~\ref{fig:uart_test_1}a) & Đạt \\
 2. Đọc ngược \texttt{NODE\_MEM} (lệnh \texttt{5}) & Đọc đúng 13 nút Iris (\texttt{[0] 0x002120C5 -> x[2]<=-59?1:2} ... \texttt{[12] 0x82000000 -> LEAF class=2}) và 2 ô trống (Hình~\ref{fig:uart_test_1}b) & Đạt \\
 3. Nhập tay mẫu biên \texttt{int8} (lệnh \texttt{3}) & \texttt{[-70,30,-59,-100]} $\rightarrow$ \texttt{Setosa} (\texttt{leaf=1, 20\,ns}); biên sâu 4: \texttt{-12} $\rightarrow$ \texttt{Versicolor} (\texttt{leaf=11, 50\,ns}), \texttt{-11} $\rightarrow$ \texttt{Virginica} (\texttt{leaf=12, 50\,ns}) (Hình~\ref{fig:uart_test_1}b) & Đạt \\
 4. Nạp nóng mô hình qua UART & \texttt{serial\_demo.py --port COM13 --upload-model wine} nạp 15 nút từ \texttt{wine\_nodes.mem} và xác thực đọc ngược đạt 100\,\% không cần nạp lại bitstream (Hình~\ref{fig:uart_test_2}a) & Đạt \\
@@ -182,7 +193,7 @@ Bảng~\ref{tab:ops_test} tóm tắt toàn bộ năm kịch bản vận hành th
 \begin{subfigure}[b]{\textwidth}
   \centering
   \imgframe[width=0.84\textwidth]{fig_uart_boot.png}
-  \caption{Log khởi động: Self-Test đạt, khớp 150/150 Iris \& 178/178 Wine và đo chu kỳ \texttt{AXI Timer}}
+  \caption{Nhật ký khởi động: tự chẩn đoán phần cứng đạt, khớp 150/150 Iris \& 178/178 Wine và đo chu kỳ \texttt{AXI Timer}}
 \end{subfigure}
 \\[6pt]
 \begin{subfigure}[b]{\textwidth}
@@ -247,8 +258,8 @@ Bảng~\ref{tab:debug} tổng hợp các sự cố kỹ thuật thực tế phá
 \midrule
 Vitis~2025.2 báo lỗi \texttt{lopper} khi tạo nền tảng từ \texttt{.xsa} & Đường dẫn thư mục gốc ban đầu chứa ký tự tiếng Việt có dấu và khoảng trắng (\texttt{Đề tài 84}) làm bộ xử lý System Device Tree (\texttt{lopper}) lỗi mã hóa. Chuẩn hóa đường dẫn sang thuần ASCII (\texttt{DeTai84}) khắc phục hoàn toàn. \\
 Đọc nhầm cờ \texttt{STATUS[DONE]} cũ ngay sau lệnh \texttt{START} & Thanh ghi xung \texttt{start\_pulse\_reg} có trễ 1 chu kỳ trước khi \texttt{dtree\_core} rời \texttt{S\_IDLE}. Bổ sung che tổ hợp \texttt{BUSY = core\_busy | start\_pulse\_reg} và \texttt{DONE = core\_done \& \textasciitilde start\_pulse\_reg} trong \texttt{dtree\_axi\_lite.v} giúp loại bỏ hoàn toàn xung đột đọc. \\
-So sánh sai ngưỡng âm \texttt{int8} (ví dụ \texttt{-128} so với \texttt{0}) & Trong Verilog-2001, biểu thức chọn phần bit mặc định là không dấu (\texttt{unsigned}) nên \texttt{8'h80} ($-128$) bị hiểu thành $+128 > 0$. Khai báo tường minh \texttt{wire signed [7:0] s\_feat, s\_thresh} và kiểm chứng bằng ca biên \texttt{-128/-127} trên cả XSim lẫn Self-Test phần cứng. \\
-Cảnh báo DRC \texttt{CFGBVS-1} khi xuất bitstream Artix-7 & Bản bitstream thực đo ban đầu chưa khai báo điện áp bank cấu hình 0 trong XDC; đã bổ sung hai dòng \texttt{set\_property CFGBVS VCCO} và \texttt{CONFIG\_VOLTAGE 3.3} vào \nolinkurl{constraints/arty_a7_35t.xdc} để triệt tiêu ở các lần build tiếp theo. \\
+So sánh sai ngưỡng âm \texttt{int8} (ví dụ \texttt{-128} so với \texttt{0}) & Trong Verilog-2001, biểu thức chọn phần bit mặc định là không dấu (\texttt{unsigned}) nên \texttt{8'h80} ($-128$) bị hiểu thành $+128 > 0$. Khai báo tường minh \texttt{wire signed [7:0] s\_feat, s\_thresh} và kiểm chứng bằng ca biên \texttt{-128/-127} trên cả XSim lẫn tự chẩn đoán phần cứng. \\
+Cảnh báo DRC \texttt{CFGBVS-1} khi xuất bitstream Artix-7 & Bản bitstream thực đo ban đầu chưa khai báo điện áp bank cấu hình 0 trong XDC; đã bổ sung hai dòng \texttt{set\_property CFGBVS VCCO} và \texttt{CONFIG\_VOLTAGE 3.3} vào \nolinkurl{constraints/arty_a7_35t.xdc} để triệt tiêu ở các lần tổng hợp tiếp theo. \\
 \bottomrule
 \end{tabularx}
 \caption{Tổng hợp các vấn đề kỹ thuật thực tế và phương án xử lý trong quá trình triển khai}

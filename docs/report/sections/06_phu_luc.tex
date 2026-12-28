@@ -42,7 +42,7 @@ Khối \texttt{dtree\_ip} sử dụng không gian địa chỉ 7\,bit (\texttt{0
   & \texttt{[0]} & \texttt{BUSY} & RO & \texttt{1}: lõi đang duyệt cây (\texttt{core\_busy | start\_pulse\_reg}) \\
   & \texttt{[1]} & \texttt{DONE} & R/W1C & \texttt{1}: hoàn tất suy luận; ghi \texttt{1} để xóa cờ và hạ tín hiệu \texttt{irq} \\
   & \texttt{[2]} & \texttt{ERR} & R/W1C & \texttt{1}: phát hiện lỗi bảo vệ phần cứng; ghi \texttt{1} để xóa cờ lỗi \\
-  & \texttt{[4:3]} & \texttt{ERR\_CODE} & RO & \texttt{2'b00}: OK; \texttt{2'b01}: \texttt{IDX\_OOB} ($\ge 15$); \texttt{2'b10}: \texttt{MAX\_DEPTH} (vòng lặp) \\
+  & \texttt{[4:3]} & \texttt{ERR\_CODE} & RO & \texttt{2'b00}: Không lỗi; \texttt{2'b01}: \texttt{IDX\_OOB} ($\ge 15$); \texttt{2'b10}: \texttt{MAX\_DEPTH} (vòng lặp) \\
 \midrule
 \multirow{4}{*}{\texttt{RESULT (0x10)}}
   & \texttt{[3:0]} & \texttt{CLASS} & RO & Nhãn lớp dự đoán ($0..15$); bằng \texttt{0} khi \texttt{ERR = 1} \\
@@ -56,10 +56,10 @@ Khối \texttt{dtree\_ip} sử dụng không gian địa chỉ 7\,bit (\texttt{0
 \end{table}
 
 % =============================================================================
-% PHỤ LỤC B: LỆNH HUẤN LUYỆN, MÔ PHỎNG, BUILD VÀ CHẠY THỰC NGHIỆM
+% PHỤ LỤC B: LỆNH HUẤN LUYỆN, MÔ PHỎNG, TỔNG HỢP VÀ CHẠY THỰC NGHIỆM
 % =============================================================================
 \newpage
-\section{Lệnh huấn luyện, mô phỏng, build và chạy thực nghiệm}
+\section{Lệnh huấn luyện, mô phỏng, tổng hợp và chạy thực nghiệm}
 
 \noindent Thực thi từ thư mục gốc của dự án \texttt{DeTai84} trong Windows PowerShell theo 5 bước:
 
@@ -89,21 +89,3 @@ vivado -mode batch -source .\scripts\build_soc.tcl
 python .\python\serial_demo.py --port COM13 --upload-model wine
 \end{lstlisting}
 \end{enumerate}
-
-% =============================================================================
-% PHỤ LỤC C: MÃ NGUỒN CỐT LÕI CỦA HỆ THỐNG
-% =============================================================================
-\newpage
-\section{Mã nguồn cốt lõi của hệ thống}
-
-Phụ lục này trích chọn các đoạn mã xử lý trọng tâm của khối IP \texttt{dtree\_ip} và trình điều khiển phần cứng. Phần chú thích nguồn, khai báo cổng hay reset lặp lại cùng các tệp \texttt{dtree\_ip.v}, \texttt{dtree\_driver.h} và \texttt{arty\_a7\_35t.xdc} được lược bỏ do đã đặc tả đầy đủ tại Bảng~\ref{tab:pinmap}, Mục~IV.2 và Phụ lục~A.
-
-\subsection*{1. Datapath số nguyên \texttt{int8} và FSM duyệt cây (\texttt{dtree\_core.v})}
-\lstinputlisting[style=verilogstyle]{code_clean/dtree_core_snippet.v}
-
-\subsection*{2. Bắt tay AXI4-Lite tách \texttt{AW/W} và che trễ \texttt{STATUS} (\texttt{dtree\_axi\_lite.v})}
-\lstinputlisting[style=verilogstyle]{code_clean/dtree_axi_lite_hs.v}
-\lstinputlisting[style=verilogstyle]{code_clean/dtree_axi_lite_rw.v}
-
-\subsection*{3. Hàm gọi suy luận phần cứng trên MicroBlaze (\texttt{dtree\_driver.c})}
-\lstinputlisting[style=cstyle]{code_clean/dtree_driver_snippet.c}
