@@ -8,7 +8,7 @@ Khối \texttt{dtree\_ip} sử dụng không gian địa chỉ 7\,bit (\texttt{0
 
 \begin{table}[H]
 \centering
-\scriptsize
+\footnotesize
 \begin{tabularx}{\textwidth}{@{}llllX@{}}
 \toprule
 \textbf{Offset} & \textbf{Thanh ghi} & \textbf{Quyền} & \textbf{Reset} & \textbf{Chức năng} \\
@@ -89,3 +89,5 @@ vivado -mode batch -source .\scripts\build_soc.tcl
 python .\python\serial_demo.py --port COM13 --upload-model wine
 \end{lstlisting}
 \end{enumerate}
+
+\noindent\textit{Ghi chú: Toàn bộ mã nguồn RTL Verilog-2001 (\texttt{dtree\_core.v}, \texttt{dtree\_axi\_lite.v}, \texttt{dtree\_ip.v}), testbench XSim, kịch bản Tcl Vivado/Vitis, trình điều khiển bare-metal C và công cụ Python được lưu trữ đầy đủ tại kho GitHub của đề tài: \url{https://github.com/VanTungg/TKHTN_DeTai84}.}

@@ -9,15 +9,15 @@ Bảng~\ref{tab:eval} đối chiếu toàn bộ các mục tiêu kỹ thuật đ
 
 \begin{table}[H]
 \centering
-\scriptsize
+\footnotesize
 \begin{tabularx}{\textwidth}{@{}lXc@{}}
 \toprule
 \textbf{Mục tiêu đề ra} & \textbf{Bằng chứng xác minh (Python, XSim \& Arty A7-35T)} & \textbf{Trạng thái} \\
 \midrule
 Huấn luyện CART \texttt{int8} ($\le 15$ nút, sâu $\le 4$) & \texttt{train\_and\_export.py}: Iris 13 nút (98,67\,\%), Wine 15 nút (98,31\,\%), khớp Golden 328/328 (100\,\%) & Hoàn thành \\
-Lõi \texttt{dtree\_core} + bảo vệ \texttt{IDX\_OOB}/\texttt{MAX\_DEPTH} & XSim \texttt{tb\_dtree\_core}: 13/13 PASS (0 lỗi); tự chẩn đoán phần cứng đạt trên Arty A7-35T & Hoàn thành \\
+Lõi \texttt{dtree\_core} + bảo vệ \texttt{IDX\_OOB}/\texttt{MAX\_DEPTH} & XSim \texttt{tb\_dtree\_core}: 13/13 PASS (0 lỗi); tự kiểm tra phần cứng đạt trên Arty A7-35T & Hoàn thành \\
 Giao diện AXI4-Lite \& Custom IP \texttt{dtree\_ip:1.0} & XSim \texttt{tb\_dtree\_axi\_ip}: đủ 3 kiểu bắt tay, \texttt{WSTRB}, 150/150 Iris + nạp nóng 178/178 Wine & Hoàn thành \\
-Tích hợp MicroBlaze SoC, tài nguyên \& timing & \texttt{dtree\_ip\_0}: 511\,LUT, 662\,FF, 0\,BRAM, 0\,DSP (6\,mW); SoC: 2.260\,LUT, WNS = $+1{,}966$\,ns, 0,204\,W & Hoàn thành \\
+Tích hợp MicroBlaze SoC, tài nguyên \& định thời & \texttt{dtree\_ip\_0}: 511\,LUT, 662\,FF, 0\,BRAM, 0\,DSP (6\,mW); SoC: 2.260\,LUT, WNS = $+1{,}966$\,ns, 0,204\,W & Hoàn thành \\
 Thực nghiệm \& đối chuẩn trên Arty A7-35T & \texttt{COM13}: khớp 328/328 (100\,\%), tăng tốc 2,63$\times$ (Iris) / 2,87$\times$ (Wine), lõi $>116\times$, nạp nóng \& \texttt{SW/BTN/LD} đạt & Hoàn thành \\
 \bottomrule
 \end{tabularx}
@@ -38,7 +38,7 @@ Thực nghiệm \& đối chuẩn trên Arty A7-35T & \texttt{COM13}: khớp 328
 
 \begin{itemize}
   \item \textbf{Bổ sung giao diện AXI4-Stream kết hợp DMA:} Cho phép đẩy liên tục luồng mẫu đặc trưng trực tiếp vào lõi \texttt{dtree\_core} theo đường ống không qua vòng hỏi từng mẫu của CPU, mở khóa hệ số tăng tốc thực tế tiến sát giới hạn phần cứng trên $100\times$.
-  \item \textbf{Mở rộng thành bộ tăng tốc Rừng ngẫu nhiên:} Tận dụng hơn 89\,\% tài nguyên LUT và toàn bộ 90 khối DSP48E1 còn trống trên Artix-7 35T để nhân bản song song $M$ lõi \texttt{dtree\_core} kết hợp khối biểu quyết đa số ở đầu ra.
+  \item \textbf{Mở rộng thành bộ tăng tốc Rừng ngẫu nhiên:} Tận dụng hơn 89\,\% tài nguyên LUT/FF còn trống trên Artix-7 35T để nhân bản song song $M$ lõi \texttt{dtree\_core} kết hợp khối biểu quyết đa số ở đầu ra, đồng thời có thể khai thác 90 khối DSP48E1 chưa sử dụng cho khâu tiền xử lý hoặc chuẩn hóa đặc trưng phần cứng.
   \item \textbf{Lưu trữ cấu hình mô hình bền vững trên QSPI Flash:} Cho phép hệ thống tự khởi động và nạp sẵn bảng nút đã huấn luyện khi cấp nguồn độc lập mà không cần kết nối PC.
 \end{itemize}
 

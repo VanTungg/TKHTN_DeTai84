@@ -7,7 +7,7 @@
 
 Để bảo đảm tính đúng đắn tuyệt đối từng bit trước khi tổng hợp xuống FPGA, thiết kế áp dụng quy trình kiểm chứng tự động ba tầng liên thông từ mức thuật toán đến giao diện bus AXI4-Lite:
 \begin{enumerate}
-  \item \textbf{Tầng 1 -- Golden Model Python trong \nolinkurl{python/hw_golden_model.py}:} Cài đặt trình mô phỏng chính xác từng bit và số chu kỳ theo đúng logic FSM của \texttt{dtree\_core.v}. Quá trình huấn luyện trong \texttt{train\_and\_export.py} tự kiểm tra chéo và xuất các tệp vector nhị phân thập lục phân \texttt{\{iris,wine\}\_\{nodes,feat0,feat1,expected\}.mem} vào thư mục \nolinkurl{sim/vectors/}.
+  \item \textbf{Tầng 1 -- Golden Model Python trong \nolinkurl{python/hw_golden_model.py}:} Cài đặt trình mô phỏng chính xác từng bit và số chu kỳ theo đúng logic FSM của \texttt{dtree\_core.v}. Quá trình huấn luyện trong \texttt{train\_and\_export.py} tự kiểm tra chéo và xuất các tệp vector kiểm thử định dạng thập lục phân (hex) \texttt{\{iris,wine\}\_\{nodes,feat0,feat1,expected\}.mem} vào thư mục \nolinkurl{sim/vectors/}.
   \item \textbf{Tầng 2 -- Kiểm thử đơn vị lõi RTL trong \nolinkurl{sim/tb_dtree_core.v}:} Chạy trên Vivado XSim~v2025.2 với 13 ca kiểm thử tự kiểm tra cùng bước xác minh \texttt{soft\_rst}, bao phủ toàn bộ các biên số nguyên bù hai 8-bit, điều kiện \texttt{<=}, kênh đặc trưng \texttt{x[4..7]}, cây lệch đạt tối đa độ sâu 4 và tiêm lỗi phần cứng.
   \item \textbf{Tầng 3 -- Kiểm thử toàn khối IP qua AXI4-Lite trong \nolinkurl{sim/tb_dtree_axi_ip.v}:} Chạy trên Vivado XSim~v2025.2 bằng master AXI4-Lite tự động kiểm tra đủ ba chế độ bắt tay ghi, mặt nạ \texttt{WSTRB[3:0]}, đọc ngược bảng nút, ngắt \texttt{IRQ}/W1C và đối chiếu toàn bộ 150 mẫu UCI Iris cùng 178 mẫu UCI Wine nạp nóng không qua reset.
 \end{enumerate}
@@ -17,18 +17,18 @@ Toàn bộ cả hai testbench chạy tự động qua tập lệnh \nolinkurl{sc
 \begin{table}[H]
 \centering
 \scriptsize
-\begin{tabularx}{\textwidth}{@{}llXc@{}}
+\begin{tabularx}{\textwidth}{@{}lC{2.1cm}Xc@{}}
 \toprule
 \textbf{Testbench / Nhóm ca} & \textbf{Thời lượng} & \textbf{Nội dung kiểm chứng tự động (xác minh từ mã nguồn testbench)} & \textbf{Kết quả} \\
 \midrule
-\texttt{tb\_dtree\_core} (Ca 1) & 1.026\,ns & Nút gốc là nút lá (\texttt{depth=0}, \texttt{class=5}, \texttt{steps=0}, \texttt{cycles=1}), kiểm tra \texttt{led\_out = 4'b1101} và \texttt{irq = 1} & Đạt \\
-\texttt{tb\_dtree\_core} (Ca 2--9) & (13 ca & 8 ca biên có dấu \texttt{int8}: ngưỡng \texttt{-128} (\texttt{-128}, \texttt{-127}, \texttt{+127}); ngưỡng \texttt{-1} (\texttt{-1}, \texttt{0}); kênh \texttt{x[7]} ngưỡng \texttt{+126} (\texttt{+126}, \texttt{+127}, \texttt{-128}) & Đạt \\
-\texttt{tb\_dtree\_core} (Ca 10--11) & + kiểm tra & Cây lệch sâu 4 chạy trên \texttt{x[4..7]} tới nút lá \texttt{leaf=14} (\texttt{cls=7}) và \texttt{leaf=7} (\texttt{cls=4}), \texttt{steps=4}, \texttt{cycles=5} & Đạt \\
-\texttt{tb\_dtree\_core} (Ca 12--13) & \texttt{soft\_rst}) & Tiêm vòng lặp \texttt{0->1->0} (\texttt{err\_code=2}, kiểm tra \texttt{led\_out[3]=0}), vượt biên \texttt{idx=15} (\texttt{err\_code=1}) và kiểm tra \texttt{soft\_rst} xóa sạch cờ trạng thái & 13/13 PASS \\
+\texttt{tb\_dtree\_core} (Ca 1) & \multirow{4}{2.1cm}{\centering 1.026\,ns\\(13 ca + \texttt{soft\_rst})} & Nút gốc là nút lá (\texttt{depth=0}, \texttt{class=5}, \texttt{steps=0}, \texttt{cycles=1}), kiểm tra \texttt{led\_out = 4'b1101} và \texttt{irq = 1} & Đạt \\
+\texttt{tb\_dtree\_core} (Ca 2--9) & & 8 ca biên có dấu \texttt{int8}: ngưỡng \texttt{-128} (\texttt{-128}, \texttt{-127}, \texttt{+127}); ngưỡng \texttt{-1} (\texttt{-1}, \texttt{0}); kênh \texttt{x[7]} ngưỡng \texttt{+126} (\texttt{+126}, \texttt{+127}, \texttt{-128}) & Đạt \\
+\texttt{tb\_dtree\_core} (Ca 10--11) & & Cây lệch sâu 4 chạy trên \texttt{x[4..7]} tới nút lá \texttt{leaf=14} (\texttt{cls=7}) và \texttt{leaf=7} (\texttt{cls=4}), \texttt{steps=4}, \texttt{cycles=5} & Đạt \\
+\texttt{tb\_dtree\_core} (Ca 12--13) & & Tiêm vòng lặp \texttt{0->1->0} (\texttt{err\_code=2}, kiểm tra \texttt{led\_out[3]=0}), vượt biên \texttt{idx=15} (\texttt{err\_code=1}) và kiểm tra \texttt{soft\_rst} xóa sạch cờ trạng thái & 13/13 PASS \\
 \midrule
-\texttt{tb\_dtree\_axi\_ip} (Pha 1--2) & 67.720\,ns & Đọc \texttt{VERSION = 0x44540084}; kiểm tra 3 chế độ bắt tay \texttt{AW+W}, \texttt{AW} trước \texttt{W}, \texttt{W} trước \texttt{AW} và \texttt{WSTRB = 4'b1010} & Đạt \\
-\texttt{tb\_dtree\_axi\_ip} (Pha 3--4) & (tổng & Ghi và đọc ngược 15 nút Iris; suy luận toàn bộ \textbf{150 mẫu Iris} đối chiếu từng bit (\texttt{class, leaf, steps, cycles}) với \texttt{iris\_expected.mem} & 150/150 PASS \\
-\texttt{tb\_dtree\_axi\_ip} (Pha 5) & 328 mẫu) & Kiểm tra phát xung ngắt \texttt{IRQ = irq\_en \& done} và xóa cờ \texttt{STATUS[DONE]} theo cơ chế W1C & Đạt \\
+\texttt{tb\_dtree\_axi\_ip} (Pha 1--2) & \multirow{4}{2.1cm}{\centering 67.720\,ns\\(tổng 328 mẫu)} & Đọc \texttt{VERSION = 0x44540084}; kiểm tra 3 chế độ bắt tay \texttt{AW+W}, \texttt{AW} trước \texttt{W}, \texttt{W} trước \texttt{AW} và \texttt{WSTRB = 4'b1010} & Đạt \\
+\texttt{tb\_dtree\_axi\_ip} (Pha 3--4) & & Ghi và đọc ngược 15 nút Iris; suy luận toàn bộ \textbf{150 mẫu Iris} đối chiếu từng bit (\texttt{class, leaf, steps, cycles}) với \texttt{iris\_expected.mem} & 150/150 PASS \\
+\texttt{tb\_dtree\_axi\_ip} (Pha 5) & & Kiểm tra phát xung ngắt \texttt{IRQ = irq\_en \& done} và xóa cờ \texttt{STATUS[DONE]} theo cơ chế W1C & Đạt \\
 \texttt{tb\_dtree\_axi\_ip} (Pha 6--7) & & Nạp nóng 15 nút Wine (không reset), đọc ngược xác nhận và suy luận toàn bộ \textbf{178 mẫu Wine} đối chiếu với \texttt{wine\_expected.mem} & 178/178 PASS \\
 \bottomrule
 \end{tabularx}

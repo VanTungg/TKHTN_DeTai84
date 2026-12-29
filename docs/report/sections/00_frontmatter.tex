@@ -118,16 +118,17 @@ Do giới hạn về thời gian và kinh nghiệm thực tế, báo cáo khó t
 \begin{center}
   {\bfseries\Large DANH MỤC TỪ VIẾT TẮT\par}
 \end{center}
-\vspace{0.25cm}
+\vspace{0.2cm}
 {\centering
-\footnotesize
-\renewcommand{\arraystretch}{1.1}
-\begin{tabularx}{\textwidth}{@{}lL{5.3cm}X@{}}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\begin{tabularx}{\textwidth}{@{}lL{5.4cm}X@{}}
 \toprule
 \textbf{Từ viết tắt} & \textbf{Thuật ngữ tiếng Anh} & \textbf{Ý nghĩa} \\
 \midrule
 AMBA & Advanced Microcontroller Bus Architecture & Kiến trúc bus chuẩn cho vi điều khiển trên chip \\
 AXI4-Lite & Advanced eXtensible Interface 4 Lite & Giao diện bus thanh ghi chuẩn AMBA~4 không truyền cụm \\
+BFS & Breadth-First Search & Thuật toán duyệt cây theo chiều rộng (theo từng tầng) \\
 BRAM & Block Random Access Memory & Bộ nhớ RAM khối tích hợp sẵn trên FPGA \\
 CART & Classification and Regression Trees & Thuật toán xây dựng cây phân loại và hồi quy \\
 CLI & Command-Line Interface & Giao diện điều khiển qua dòng lệnh \\
@@ -139,17 +140,24 @@ FPGA & Field-Programmable Gate Array & Mảng cổng logic khả trình \\
 FSM & Finite State Machine & Máy trạng thái hữu hạn \\
 GPIO & General-Purpose Input/Output & Cổng xuất/nhập tín hiệu số đa năng \\
 HW/SW & Hardware/Software & Phần cứng và phần mềm \\
+ILMB / DLMB & Instruction / Data Local Memory Bus & Bus bộ nhớ cục bộ lệnh và dữ liệu của MicroBlaze \\
 IP & Intellectual Property & Khối lõi thiết kế phần cứng có thể tái sử dụng \\
 IRQ & Interrupt Request & Tín hiệu yêu cầu ngắt gửi tới bộ xử lý \\
 JTAG & Joint Test Action Group & Chuẩn giao tiếp nạp cấu hình và gỡ lỗi phần cứng \\
 LUT & Look-Up Table & Bảng tra logic tổ hợp trên FPGA \\
+MDM & MicroBlaze Debug Module & Khối gỡ lỗi JTAG cho vi xử lý mềm MicroBlaze \\
+MMCM & Mixed-Mode Clock Manager & Khối quản lý và tổng hợp xung nhịp trên Artix-7 \\
 MMIO & Memory-Mapped Input/Output & Cơ chế truy xuất ngoại vi qua không gian địa chỉ nhớ \\
+Mux & Multiplexer & Bộ dồn kênh chọn tín hiệu đầu vào \\
 OOB & Out-of-Bounds & Lỗi truy xuất vượt biên chỉ số cho phép \\
 RTL & Register-Transfer Level & Mức mô tả phần cứng chuyển thanh ghi \\
+SDT & System Device Tree & Mô tả cây thiết bị phần cứng trong luồng Vitis~2025.2 \\
 SoC & System on Chip & Hệ thống tích hợp hoàn chỉnh trên một chip \\
 UART & Universal Asynchronous Receiver/Transmitter & Bộ truyền nhận nối tiếp bất đồng bộ \\
 W1C / W1P & Write-1-to-Clear / Write-1-to-Pulse & Ghi~1 để xóa cờ trạng thái / Ghi~1 phát xung đơn chu kỳ \\
-WHS / WNS & Worst Hold Slack / Worst Negative Slack & Độ dự phòng thời gian giữ và thiết lập xấu nhất \\
+WHS / WNS / WPWS & Worst Hold / Negative / Pulse Width Slack & Độ dự phòng định thời giữ, thiết lập và độ rộng xung xấu nhất \\
+XDC & Xilinx Design Constraints & Tệp khai báo ràng buộc chân và định thời trên Vivado \\
+XSA & Xilinx Support Archive & Tệp nền tảng phần cứng xuất từ Vivado sang Vitis \\
 XSim & Xilinx Simulator & Trình mô phỏng RTL tích hợp trong Vivado \\
 \bottomrule
 \end{tabularx}\par}

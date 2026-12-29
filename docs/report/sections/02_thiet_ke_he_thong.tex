@@ -94,7 +94,7 @@ Bảng~\ref{tab:modules} tổng hợp đầy đủ vai trò của 3 module RTL, 
 
 \begin{table}[H]
 \centering
-\scriptsize
+\footnotesize
 \begin{tabularx}{\textwidth}{@{}llX@{}}
 \toprule
 \textbf{Thành phần / Tệp} & \textbf{Ngôn ngữ / Lớp} & \textbf{Chức năng chính đã xác minh} \\
@@ -297,7 +297,7 @@ Bảng nút trên Block RAM \cite{saqib_tc2015,owaida_fpl2017} & $\ge 2$ chu k�
 \end{algorithmic}
 \end{algorithm}
 
-Thứ tự ưu tiên trong Thuật toán~\ref{alg:traverse} giải quyết triệt để hai tình huống biên: kiểm tra \texttt{curr\_idx >= 15} đặt trước \texttt{cur\_is\_leaf} để tránh đọc rác ngoài mảng, còn kiểm tra \texttt{cur\_is\_leaf} đặt trước \texttt{step\_cnt == 4} để một nút lá nằm tại độ sâu 4 sau đúng 4 phép so sánh vẫn hoàn tất hợp lệ thay vì bị báo lỗi vòng lặp. Toàn bộ luồng chuyển trạng thái, rẽ nhánh số nguyên có dấu và xử lý lỗi trong lõi phần cứng được trực quan hóa tại Hình~\ref{fig:flow_rtl}.
+Thứ tự ưu tiên trong Thuật toán~\ref{alg:traverse} giải quyết triệt để hai tình huống biên: kiểm tra \texttt{curr\_idx >= 15} đặt trước \texttt{cur\_is\_leaf} để tránh đọc rác ngoài mảng, còn kiểm tra \texttt{cur\_is\_leaf} đặt trước \texttt{step\_cnt == 4} để một nút lá nằm tại độ sâu 4 sau đúng 4 phép so sánh vẫn hoàn tất hợp lệ thay vì bị báo lỗi vòng lặp. Để bổ trợ cho góc nhìn chuyển trạng thái tổng quát ở Hình~\ref{fig:core_fsm} và đặc tả theo cạnh xung nhịp ở Thuật toán~\ref{alg:traverse}, Hình~\ref{fig:flow_rtl} trình bày lưu đồ luồng điều khiển và bảo vệ lỗi của lõi \texttt{dtree\_core} theo chuẩn ISO~5807.
 
 \begin{figure}[H]
 \centering
@@ -319,7 +319,7 @@ Chi tiết đầy đủ bản đồ thanh ghi từ \texttt{0x00} đến \texttt{
 
 \begin{table}[H]
 \centering
-\scriptsize
+\footnotesize
 \begin{tabularx}{\textwidth}{@{}lX@{}}
 \toprule
 \textbf{Thuộc tính đóng gói IP} & \textbf{Thông số xác minh trong \texttt{ip\_repo/dtree\_ip\_1\_0/component.xml}} \\
@@ -336,7 +336,7 @@ Họ chip \& Kiểm chứng & Artix-7 (\texttt{xc7a35ticsg324-1L}); tổng hợp
 
 \subsection{Phân tích ngân sách độ trễ và chiến lược Reset}
 
-Bảng~\ref{tab:latency} phân rã ngân sách độ trễ tính bằng chu kỳ ở tần số 100\,MHz (10\,ns/chu kỳ) giữa lõi phần cứng \texttt{dtree\_core}, toàn bộ lời gọi hàm driver qua bus AXI4-Lite và thuật toán duyệt cây thuần C tương đương trên MicroBlaze.
+Bảng~\ref{tab:latency} phân rã ngân sách độ trễ tính bằng chu kỳ ở tần số 100\,MHz (10\,ns/chu kỳ) giữa mô hình phân tích lõi phần cứng \texttt{dtree\_core} với các giá trị đối chiếu thực đo bằng \texttt{AXI Timer} (chi tiết tại Phần~IV, Bảng~\ref{tab:hil_bench}) của toàn lời gọi driver qua bus AXI4-Lite và hàm duyệt cây thuần C tương đương trên MicroBlaze.
 
 \begin{table}[H]
 \centering
@@ -370,7 +370,7 @@ Về chiến lược Reset, toàn hệ thống chạy đồng bộ trong một m
 Firmware trên MicroBlaze biên dịch bằng \texttt{mb-gcc -O2 -Wall -Wextra} theo luồng System Device Tree trong Vitis~2025.2, tổ chức thành ba lớp rõ ràng:
 \begin{itemize}
   \item \textbf{Lớp trình điều khiển trong \nolinkurl{firmware/src/dtree_driver.h/.c}:} Đóng gói các hàm thao tác thanh ghi gồm \texttt{dtree\_check\_version}, \texttt{dtree\_load\_tree}, \texttt{dtree\_verify\_tree} và \texttt{dtree\_predict\_packed}; tích hợp hàm tự chẩn đoán phần cứng \texttt{dtree\_hw\_selftest()} để kiểm tra các biên \texttt{-128/-127}, vòng lặp \texttt{0->1->0} và vượt biên \texttt{idx=15}; đồng thời cài đặt hàm thuần C \texttt{dtree\_sw\_predict\_packed()} dùng chung cấu trúc mảng \texttt{NODE\_WORD} để đối chuẩn công bằng với phần cứng.
-  \item \textbf{Ứng dụng điều khiển chính trong \nolinkurl{firmware/src/main.c}:} Ngay khi khởi động, chương trình tự động xác thực \texttt{VERSION}, chạy tự chẩn đoán phần cứng, kiểm chứng toàn bộ 150 mẫu Iris và nạp nóng 178 mẫu Wine kèm đo chu kỳ bằng \texttt{axi\_timer\_0}. Sau đó, chương trình vào vòng lặp phục vụ đồng thời giao diện vật lý trên kit, trong đó \texttt{SW[3:0]} chọn chỉ số mẫu, \texttt{BTN0} chạy suy luận và \texttt{BTN1} chuyển đổi mô hình, cùng trình đơn tương tác UART gồm 5 phím lệnh: phím \texttt{1} chạy lại toàn bộ kiểm chứng; phím \texttt{2} chuyển đổi nóng Iris và Wine; phím \texttt{3} nhập tay 4 hoặc 8 đặc trưng \texttt{int8}; phím \texttt{4} nạp nóng 15 từ hex mới qua UART kèm đọc ngược xác nhận; và phím \texttt{5} in giải mã toàn bộ \texttt{NODE\_MEM[0..14]}.
+  \item \textbf{Ứng dụng điều khiển chính trong \nolinkurl{firmware/src/main.c}:} Ngay khi khởi động, chương trình tự động xác thực \texttt{VERSION}, chạy tự kiểm tra phần cứng (Self-Test), kiểm chứng toàn bộ 150 mẫu Iris và nạp nóng 178 mẫu Wine kèm đối chuẩn hiệu năng bằng \texttt{axi\_timer\_0}. Sau đó, chương trình vào vòng lặp phục vụ đồng thời giao diện vật lý trên kit (với \texttt{SW[3:0]} chọn chỉ số mẫu, \texttt{BTN0} chạy suy luận và \texttt{BTN1} chuyển đổi mô hình) và trình đơn tương tác UART gồm 5 phím lệnh: phím \texttt{1} chạy lại toàn bộ kiểm chứng; phím \texttt{2} chuyển đổi nóng Iris và Wine; phím \texttt{3} nhập tay 4 hoặc 8 đặc trưng \texttt{int8}; phím \texttt{4} nạp nóng 15 từ hex mới qua UART kèm đọc ngược xác nhận; và phím \texttt{5} in giải mã toàn bộ \texttt{NODE\_MEM[0..14]}.
   \item \textbf{Công cụ phía PC \nolinkurl{python/serial_demo.py}:} Hỗ trợ hai chế độ vận hành gồm kiểm thử ngoại tuyến \texttt{--mock --batch} đối chiếu 328/328 mẫu với Golden Model không cần phần cứng, và chế độ giao tiếp nối tiếp \texttt{--port COM13 --upload-model \{iris,wine\}} tự động gửi lệnh \texttt{4} cùng 15 dòng hex của mô hình mới xuống FPGA.
 \end{itemize}
 

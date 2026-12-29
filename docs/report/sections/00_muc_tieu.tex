@@ -16,13 +16,13 @@ Báo cáo trình bày quy trình đồng thiết kế phần cứng -- phần m�
   \item[c.] Thiết kế giao diện thanh ghi slave AMBA AXI4-Lite \texttt{dtree\_axi\_lite} hỗ trợ đủ ba chế độ bắt tay ghi không gây treo bus, mặt nạ byte \texttt{WSTRB[3:0]}, nạp nóng bảng nút lúc đang chạy và đóng gói thành Vivado Custom IP \texttt{xilinx.com:user:dtree\_ip:1.0}.
   \item[d.] Tích hợp hệ thống SoC MicroBlaze dùng 128\,KB Local BRAM không cần DDR3 cùng \texttt{dtree\_ip\_0}, \texttt{axi\_timer\_0}, \texttt{axi\_uartlite\_0} tốc độ 115.200\,bps và \texttt{axi\_gpio\_0} kết nối \texttt{SW0..3}, \texttt{BTN0..3}, đạt đóng định thời ở 100\,MHz với biên dự phòng dương.
   \item[e.] Phát triển firmware bare-metal trong Vitis~2025.2 với các tệp \texttt{dtree\_driver.c}, \texttt{main.c} cùng công cụ PC \texttt{serial\_demo.py}, hỗ trợ tự chẩn đoán phần cứng, đối chuẩn hiệu năng HW/SW bằng \texttt{AXI Timer}, nhập tay mẫu \texttt{int8}, nạp nóng mô hình qua UART và trình diễn trực quan trên \texttt{SW/BTN/LD}.
-  \item[f.] Kiểm chứng nhất quán qua ba tầng độc lập gồm Python Golden Model trên toàn bộ 328/328 mẫu, mô phỏng Vivado XSim~2025.2 với 13/13 ca đơn vị và 328/328 mẫu toàn IP, cùng phép đo kiểm thực tế trên bo mạch Arty A7-35T qua cổng \texttt{COM13}.
+  \item[f.] Kiểm chứng nhất quán tuyệt đối qua ba tầng độc lập gồm mô hình tham chiếu Python Golden Model, mô phỏng hành vi RTL trên Vivado XSim~2025.2 và đo kiểm thực tế trên bo mạch Digilent Arty A7-35T qua giao tiếp USB-UART.
 \end{enumerate}
 
-\newpage
-\noindent\textbf{Thiết bị, công cụ và thông số hệ thống}
+\vspace{0.25cm}
+\noindent\textbf{Thiết bị, công cụ và đặc tả cấu hình hệ thống}
 
-Bảng~\ref{tab:prep} liệt kê nền tảng phần cứng và chuỗi công cụ phần mềm phục vụ triển khai, còn Bảng~\ref{tab:overview} tổng hợp các thông số kỹ thuật đã được xác minh trực tiếp từ mã nguồn, báo cáo Vivado/Vitis và thực nghiệm trên kit Arty A7-35T.
+Bảng~\ref{tab:prep} liệt kê nền tảng phần cứng và chuỗi công cụ phần mềm thực tế phục vụ triển khai, còn Bảng~\ref{tab:overview} tổng hợp các thông số đặc tả cấu hình thiết kế của hệ thống \texttt{dtree\_ip}; toàn bộ kết quả đo đạc và đánh giá thực nghiệm được trình bày chi tiết tại Phần~III và Phần~IV.
 
 \begin{table}[H]
 \centering
@@ -34,9 +34,9 @@ Bảng~\ref{tab:prep} liệt kê nền tảng phần cứng và chuỗi công c�
 \midrule
 Kit FPGA & Digilent Arty A7-35T (\texttt{xc7a35ticsg324-1L}), thạch anh 100\,MHz, USB-JTAG/UART \cite{digilent_arty} \\
 Ngoại vi trên kit & 4 công tắc \texttt{SW0..3}, 4 nút nhấn \texttt{BTN0..3}, 4 đèn đơn sắc \texttt{LD4..7} (\texttt{LVCMOS33}) \\
-Công cụ FPGA & AMD Vivado / XSim~v2025.2 (tổng hợp, Implementation, đóng gói IP, nạp bitstream) \cite{amd_mb} \\
-Công cụ Firmware & AMD Vitis~v2025.2 (luồng System Device Tree, trình biên dịch \texttt{mb-gcc -O2}) \cite{amd_mb} \\
-Môi trường PC & Python~3.14.7 (NumPy~2.5.3, Matplotlib~3.11.2, PySerial~3.5), cổng USB-UART \texttt{COM13} \\
+Công cụ FPGA & AMD Vivado / XSim~v2025.2 (tổng hợp, đặt mạch, đóng gói IP, nạp bitstream) \cite{amd_vivado} \\
+Công cụ Firmware & AMD Vitis~v2025.2 (luồng System Device Tree, trình biên dịch \texttt{mb-gcc -O2}) \cite{amd_mb,amd_vivado} \\
+Môi trường PC & Python~3.14.7 (NumPy~2.5.3, Matplotlib~3.11.2, PySerial~3.5), giao tiếp USB-UART \\
 Cấu trúc mã nguồn & 3 module RTL Verilog-2001, 2 testbench XSim, trình điều khiển C bare-metal và 4 tệp Python \\
 \bottomrule
 \end{tabularx}
@@ -50,19 +50,17 @@ Cấu trúc mã nguồn & 3 module RTL Verilog-2001, 2 testbench XSim, trình đ
 \renewcommand{\arraystretch}{1.12}
 \begin{tabularx}{\textwidth}{@{}lX@{}}
 \toprule
-\textbf{Thông số} & \textbf{Giá trị xác minh từ mã nguồn, báo cáo công cụ và đo thực tế} \\
+\textbf{Thông số đặc tả} & \textbf{Cấu hình thiết kế của hệ thống \texttt{dtree\_ip}} \\
 \midrule
-Xung nhịp hệ thống & \texttt{clk\_out1} = 100,000\,MHz từ \texttt{clk\_wiz\_0} (\texttt{MMCME2\_ADV}), $F_{\max} \approx 124{,}5$\,MHz \\
+Xung nhịp mục tiêu & \texttt{clk\_out1} = 100,000\,MHz sinh từ khối \texttt{clk\_wiz\_0} (\texttt{MMCME2\_ADV}) \\
 Dung lượng bảng cây & Tối đa 15 nút 32-bit (\texttt{NODE\_MEM[0..14]}), độ sâu $\le 4$ phép so sánh, tối đa 16 lớp \\
 Đầu vào đặc trưng & Tối đa 8 đặc trưng \texttt{int8} ($x_0..x_7 \in [-128, 127]$) đóng gói trong \texttt{FEAT\_0}, \texttt{FEAT\_1} \\
 Giao diện IP & AMBA AXI4-Lite 32-bit (\texttt{ADDR\_WIDTH = 7}), mã \texttt{VERSION = 0x4454\_0084}, Base \texttt{0x0002\_0000} \\
+Cơ chế bảo vệ & Khóa ghi thanh ghi khi \texttt{BUSY=1}; phát hiện vượt biên \texttt{IDX\_OOB} và vòng lặp \texttt{MAX\_DEPTH} \\
 Cấu trúc SoC & MicroBlaze + 128\,KB Local BRAM + \texttt{dtree\_ip\_0} + \texttt{axi\_timer} + \texttt{axi\_uartlite} + \texttt{axi\_gpio} \\
-Tài nguyên \& Định thời & \texttt{dtree\_ip\_0}: 511\,LUT, 662\,FF, 0\,BRAM, 0\,DSP; SoC: 2.260\,LUT, WNS = $+1{,}966$\,ns, 0,204\,W \\
-Kích thước Firmware & \texttt{dtree\_app.elf}: 27.632\,B ($\approx 27{,}0$\,KB, chiếm 21,1\,\% trên 128\,KB Local BRAM) \\
-Kết quả XSim & \texttt{tb\_dtree\_core}: 13/13 PASS (1.026\,ns); \texttt{tb\_dtree\_axi\_ip}: 150/150 Iris + 178/178 Wine \\
-Kết quả trên Arty A7 & Khớp Golden 328/328 (100\,\%); tăng tốc hệ thống 2,63$\times$ (Iris) / 2,87$\times$ (Wine), lõi $>116\times$ \\
+Tập dữ liệu kiểm chứng & UCI Iris (150 mẫu, 4 đặc trưng) và UCI Wine (178 mẫu, 8 đặc trưng), đối chiếu qua 3 tầng \\
 \bottomrule
 \end{tabularx}
-\caption{Thông số kỹ thuật tổng quan của hệ thống \texttt{dtree\_ip}}
+\caption{Đặc tả cấu hình thiết kế tổng quan của hệ thống \texttt{dtree\_ip}}
 \label{tab:overview}
 \end{table}

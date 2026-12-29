@@ -9,6 +9,7 @@ Khối IP \texttt{xilinx.com:user:dtree\_ip:1.0} sau khi đóng gói được t�
 \begin{itemize}
   \item \textbf{Để ngỏ chân ngắt \texttt{dtree\_ip\_0/irq} trên \texttt{design\_1.bd}:} Do độ trễ suy luận phần cứng chỉ 10--50\,ns ứng với 1--5 chu kỳ, việc hỏi cờ \texttt{STATUS[DONE]} cho độ trễ thực thi nhỏ hơn nhiều so với hàng trăm chu kỳ lưu và phục hồi ngữ cảnh ngắt trên MicroBlaze, đồng thời tiết kiệm tài nguyên vì không cần khối \texttt{axi\_intc}. Chân \texttt{irq} vẫn được hiện thực và kiểm chứng W1C đầy đủ trong \texttt{tb\_dtree\_axi\_ip} để sẵn sàng mở rộng đa cây hoặc DMA.
   \item \textbf{Tắt bộ nhớ đệm MicroBlaze (\texttt{cache = None}):} Toàn bộ mã lệnh và dữ liệu firmware kích thước \texttt{27,0\,KB} nằm trọn trong 128\,KB Local BRAM qua bus \texttt{ILMB}/\texttt{DLMB} truy cập 1 chu kỳ và không dùng DDR3 ngoài, nên bật cache sẽ tiêu tốn thêm BRAM/LUT mà không mang lại lợi ích tốc độ.
+  \item \textbf{Sử dụng bộ chuyển mạch \texttt{AXI Interconnect} trên \texttt{design\_1.bd}:} Dù Vivado~2025.2 đánh dấu nhãn \textit{Discontinued} (Hình~\ref{fig:vivado_bd_addr}a) nhằm khuyến nghị chuyển sang \texttt{AXI SmartConnect} cho các hệ thống đa master tốc độ cao, khối \texttt{AXI Interconnect} vẫn hoạt động ổn định, gọn nhẹ tài nguyên (130\,LUT) cho cấu hình 1 master -- 4 slave AXI4-Lite 32-bit của đề tài và có thể thay thế bằng \texttt{AXI SmartConnect} khi mở rộng DMA về sau.
 \end{itemize}
 Bảng~\ref{tab:socmap} và Hình~\ref{fig:vivado_bd_addr}b trình bày phân bổ không gian địa chỉ xác minh trực tiếp từ \nolinkurl{firmware/build/xparameters.h} và Vivado Address Editor; Bảng~\ref{tab:pinmap} liệt kê toàn bộ 16 chân vật lý \texttt{LVCMOS33} trên vỏ \texttt{csg324} của kit Digilent Arty A7-35T \cite{digilent_arty}.
 
@@ -104,13 +105,15 @@ Công suất trên chip & 0,204\,W & --- & --- & Động 0,142\,W (MMCM 0,106\,W
 Định thời tĩnh (100\,MHz) & Đạt & 7.876 & 0 lỗi & \textbf{WNS = $+1{,}966$\,ns}, \textbf{WHS = $+0{,}028$\,ns}, \textbf{WPWS = $+3{,}000$\,ns} ($F_{\max} \approx 124{,}5$\,MHz) \\
 \bottomrule
 \end{tabularx}
+\par\vspace{3pt}
+\parbox{\textwidth}{\scriptsize\textit{Ghi chú: Công suất trên chip (0,204\,W) và nhiệt độ mối nối $T_j = 26{,}0\,^\circ\text{C}$ là giá trị ước lượng từ Vivado Power Report ở chế độ hoạt động chuyển mạch mặc định (\texttt{Confidence level: Low}, chưa nạp tệp hoạt động \texttt{.saif} đo thực tế); sai lệch 0,001\,W giữa tổng (0,204\,W) và tổng hai thành phần động + tĩnh (0,142 + 0,063\,W) phát sinh do làm tròn từng hạng tử ở chữ số thập phân thứ ba.}}
 \caption{Tổng hợp tài nguyên, công suất và định thời sau Implementation trên Artix-7 \texttt{xc7a35ticsg324-1L}}
 \label{tab:fpga_metrics}
 \end{table}
 
 Từ chu kỳ xung nhịp mục tiêu $T_{\text{clk}} = 10\,\text{ns}$ và độ dự phòng thiết lập xấu nhất $\text{WNS} = +1{,}966\,\text{ns}$, tần số hoạt động cực đại ước lượng của toàn hệ thống được xác định theo công thức~\eqref{eq:fmax}:
 \begin{equation}
-  F_{\max} = \frac{1}{T_{\text{clk}} - \text{WNS}} = \frac{1}{10 - 1{,}966}\,\text{GHz} \approx 124{,}5\,\text{MHz}.
+  F_{\max} = \frac{1}{T_{\text{clk}} - \text{WNS}} = \frac{1}{(10 - 1{,}966)\,\text{ns}} \approx 124{,}5\,\text{MHz}.
   \label{eq:fmax}
 \end{equation}
 
@@ -141,14 +144,14 @@ Về kiểm tra chất lượng mạch, báo cáo DRC trong \nolinkurl{design_1_
 
 \subsection{Kết quả đo kiểm thực tế trên kit Digilent Arty A7-35T}
 
-Sau khi nạp bitstream \texttt{design\_1\_wrapper.bit} và firmware \texttt{dtree\_app.elf} lên kit Arty A7-35T qua JTAG bằng kịch bản \nolinkurl{scripts/program_arty35.bat}, toàn bộ các kịch bản kiểm chứng chức năng và đối chuẩn hiệu năng đã được thực thi trực tiếp trên phần cứng qua cổng USB-UART \texttt{COM13} ở tốc độ 115.200\,bps, khung 8N1.
+Sau khi nạp bitstream \texttt{design\_1\_wrapper.bit} và firmware \texttt{dtree\_app.elf} lên kit Arty A7-35T qua JTAG bằng kịch bản \nolinkurl{scripts/program_arty35.bat}, toàn bộ các kịch bản kiểm chứng chức năng và đối chuẩn hiệu năng đã được thực thi trực tiếp trên phần cứng qua cổng USB-UART (được Windows cấp phát động là \texttt{COM13} tại phiên thu thập nhật ký này, và có thể mang số hiệu khác như \texttt{COM17} khi cắm lại thiết bị ở phiên quay video trình diễn) ở tốc độ 115.200\,bps, khung 8N1.
 
 Bảng~\ref{tab:hil_bench} tổng hợp số liệu đối chuẩn hiệu năng thực đo bằng \texttt{axi\_timer\_0} ở 100\,MHz, trích trực tiếp từ nhật ký thực nghiệm tại Hình~\ref{fig:uart_test_1}a. Trên cả hai tập dữ liệu chuẩn, phần cứng \texttt{dtree\_ip\_0} đều đạt tỷ lệ trùng khớp \textbf{100\,\%} cho toàn bộ 328/328 mẫu so với Python Golden Model và hàm thuần C. Hệ số tăng tốc mức hệ thống $S_{\text{sys}}$ và mức lõi phần cứng $S_{\text{core}}$ được xác định theo công thức~\eqref{eq:speedup}:
 \begin{equation}
   S_{\text{sys}} = \frac{C_{\text{SW}}}{C_{\text{HW}}}, \qquad S_{\text{core}} = \frac{\bar{C}_{\text{SW}}}{\bar{C}_{\text{core}}},
   \label{eq:speedup}
 \end{equation}
-trong đó $C_{\text{SW}}$ và $C_{\text{HW}}$ là tổng số chu kỳ thực thi trên toàn bộ lô mẫu của phần mềm thuần C và phần cứng qua AXI4-Lite, còn $\bar{C}_{\text{SW}}$ và $\bar{C}_{\text{core}}$ lần lượt là độ trễ trung bình mỗi mẫu của hàm C và riêng lõi \texttt{dtree\_core}. Theo công thức này, hệ số tăng tốc toàn hệ thống đạt \textbf{2,63$\times$} trên tập Iris và \textbf{2,87$\times$} trên tập Wine, trong khi riêng lõi phần cứng nhanh hơn trên \textbf{116$\times$} so với thực thi thuần phần mềm trên MicroBlaze.
+trong đó $C_{\text{SW}}$ và $C_{\text{HW}}$ là tổng số chu kỳ thực thi trên toàn bộ lô mẫu của phần mềm thuần C và phần cứng qua AXI4-Lite; $\bar{C}_{\text{SW}}$ là độ trễ trung bình mỗi mẫu của hàm C; còn $\bar{C}_{\text{core}}$ là số chu kỳ duyệt trung bình trong trạng thái \texttt{S\_TRAVERSE} đọc từ trường \texttt{RESULT[CYCLES]} (nếu tính gộp thêm 1 chu kỳ chốt cờ ở trạng thái \texttt{S\_FINISH}, độ trễ FSM lõi tương ứng là 4,39 và 4,73 chu kỳ, ứng với hệ số tăng tốc lõi khoảng 90--91$\times$). Theo công thức này, hệ số tăng tốc toàn hệ thống đạt \textbf{2,63$\times$} trên tập Iris và \textbf{2,87$\times$} trên tập Wine, trong khi riêng lõi phần cứng nhanh hơn trên \textbf{116$\times$} so với thực thi thuần phần mềm trên MicroBlaze.
 
 \begin{table}[H]
 \centering
@@ -163,7 +166,7 @@ UCI Wine (178 mẫu, 8 ĐT) & 178/178 (100\,\%) & 175/178 (98,31\,\%) & 3,73 cyc
 \bottomrule
 \end{tabularx}
 \par\vspace{3pt}
-\parbox{\textwidth}{\scriptsize\textit{$^*$Ghi chú: Với $148/150 = 98{,}666\dots\%$, Python làm tròn thành \texttt{98,67\,\%}, còn hàm \texttt{xil\_printf} trong firmware dùng phép chia nguyên \texttt{(148*10000)/150 = 9866} nên cắt cụt hiển thị \texttt{98,66\,\%}.}}
+\parbox{\textwidth}{\scriptsize\textit{$^*$Ghi chú: Với $148/150 = 98{,}666\dots\%$, Python làm tròn thành \texttt{98,67\,\%}, còn hàm \texttt{xil\_printf} trong firmware dùng phép chia nguyên \texttt{(148*10000)/150 = 9866} nên cắt cụt hiển thị \texttt{98,66\,\%}; tương tự, phép chia nguyên thời gian lõi hiển thị \texttt{$\approx$33\,ns} (thay vì 33,9\,ns) và \texttt{$\approx$37\,ns} (thay vì 37,3\,ns).}}
 \caption{Kết quả kiểm chứng và đối chuẩn hiệu năng thực đo bằng \texttt{AXI Timer} (100\,MHz) trên Arty A7-35T}
 \label{tab:hil_bench}
 \end{table}
@@ -172,7 +175,7 @@ Bảng~\ref{tab:ops_test} tóm tắt toàn bộ năm kịch bản vận hành th
 
 \begin{table}[H]
 \centering
-\scriptsize
+\footnotesize
 \begin{tabularx}{\textwidth}{@{}lXc@{}}
 \toprule
 \textbf{Kịch bản kiểm thử} & \textbf{Kết quả quan sát thực tế trên Terminal \texttt{COM13} và kit Arty A7-35T} & \textbf{Kết luận} \\
@@ -251,7 +254,7 @@ Bảng~\ref{tab:debug} tổng hợp các sự cố kỹ thuật thực tế phá
 
 \begin{table}[H]
 \centering
-\scriptsize
+\footnotesize
 \begin{tabularx}{\textwidth}{@{}lX@{}}
 \toprule
 \textbf{Sự cố / Triệu chứng thực tế} & \textbf{Nguyên nhân gốc và cách khắc phục đã xác minh} \\

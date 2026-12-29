@@ -29,15 +29,16 @@ Khi chia tập $S$ tại nút đang xét thành nhánh trái $S_L = \{x \in S \m
 \begin{enumerate}
   \item \textbf{Chuẩn hóa tuyến tính về \texttt{int8}:} Khi chia phân tầng tập dữ liệu theo tỷ lệ 80\,\% huấn luyện và 20\,\% kiểm thử với \texttt{seed=42}, từ biên cực tiểu $x_{\min}^{(f)}$ và cực đại $x_{\max}^{(f)}$ của từng đặc trưng trên tập huấn luyện, mọi mẫu đều được ánh xạ sang số nguyên có dấu 8-bit:
   \begin{equation}
-    x_q^{(f)} = \mathrm{clip}\!\left(\mathrm{round}\!\left(\frac{x^{(f)} - x_{\min}^{(f)}}{x_{\max}^{(f)} - x_{\min}^{(f)}} \cdot 255 - 128\right),\, -128,\, 127\right) \in \mathbb{Z}\cap[-128,127].
+    x_q^{(f)} = \mathrm{clip}\!\left(\mathrm{round}\!\left(\frac{x^{(f)} - x_{\min}^{(f)}}{x_{\max}^{(f)} - x_{\min}^{(f)}} \cdot 255 - 128\right),\, -128,\, 127\right) \in \mathbb{Z}\cap[-128,127],
     \label{eq:quant}
   \end{equation}
+  với điều kiện $x_{\max}^{(f)} > x_{\min}^{(f)}$ (trường hợp suy biến đặc trưng hằng số $x_{\max}^{(f)} = x_{\min}^{(f)}$, mẫu số được quy ước bằng $1$ trong mã nguồn để tránh chia cho $0$).
   \item \textbf{Tương đương chính xác của ngưỡng nguyên:} Giữa hai giá trị đặc trưng liên tiếp đã sắp xếp $v_k < v_{k+1}$ trên miền \texttt{int8}, ngưỡng chia thực là $T_{\text{float}} = (v_k + v_{k+1})/2$ và ngưỡng nguyên được chọn là $T = \lfloor (v_k + v_{k+1})/2 \rfloor \in [-128, 126]$. Vì mọi đặc trưng đầu vào đều là số nguyên $x_q \in \mathbb{Z}$, ta luôn có tính chất đại số chính xác:
   \begin{equation}
     x_q \le T_{\text{float}} \;\Longleftrightarrow\; x_q \le \lfloor T_{\text{float}} \rfloor = T.
     \label{eq:exact_thresh}
   \end{equation}
-  Do đó, mọi phép rẽ nhánh trong phần cứng dùng bộ so sánh bù hai có dấu \texttt{\$signed(sel\_feat) <= \$signed(cur\_thresh)} cho kết quả giống hệt 100\,\% mô hình huấn luyện trên PC.
+  Do đó, mọi phép rẽ nhánh trong phần cứng dùng toán tử so sánh bù hai có dấu trong Verilog (\texttt{\$signed(sel\_feat) <= \$signed(cur\_thresh)}) cho kết quả giống hệt 100\,\% mô hình huấn luyện trên PC.
   \item \textbf{Ràng buộc kích thước bảng 15 nút và biểu diễn con trỏ tường minh:} Một cây nhị phân đầy đủ có $L$ nút lá luôn chứa đúng $N = 2L - 1$ nút. Vì vậy, việc áp đặt đồng thời hai ràng buộc \texttt{max\_depth = 4} và \texttt{max\_leaf\_nodes = 8} trong bước huấn luyện bảo đảm chặt chẽ $N \le 15$ nút. Đáng chú ý, nếu đánh chỉ số ngầm theo kiểu đống nhị phân $2i+1$ và $2i+2$ trên 15 ô nhớ thì độ sâu lớn nhất chỉ đạt 3 phép so sánh, tương ứng 4 tầng nút. Ngược lại, bằng cách lưu tường minh hai con trỏ 4-bit \texttt{left\_idx} và \texttt{right\_idx} trong mỗi nút, phần cứng biểu diễn linh hoạt cả cây cân bằng lẫn cây lệch đạt trọn vẹn độ sâu 4 miễn tổng số nút không vượt quá 15.
 \end{enumerate}
 
@@ -54,7 +55,7 @@ Theo đặc tả ARM IHI 0022E \cite{arm_axi}, khối slave không được phé
 
 Trên FPGA AMD Artix-7 \texttt{xc7a35ticsg324-1L} \cite{digilent_arty,amd_mb}, vi xử lý mềm 32-bit RISC MicroBlaze kết nối trực tiếp bộ nhớ chương trình và dữ liệu cục bộ 128\,KB gồm 32 khối \texttt{RAMB36E1} thông qua hai bus riêng biệt \texttt{ILMB} và \texttt{DLMB}. Cơ chế truy cập 1 chu kỳ này giúp hệ thống vận hành tốc độ cao mà không cần bộ điều khiển DDR3 phức tạp. Khối MicroBlaze giao tiếp với các ngoại vi và khối IP tự thiết kế \texttt{dtree\_ip\_0} qua cổng \texttt{M\_AXI\_DP} cùng bộ chuyển mạch \texttt{AXI Interconnect}:
 \begin{itemize}
-  \item \textbf{\texttt{axi\_uartlite\_0}:} Kênh truyền nhận nối tiếp USB-UART tốc độ 115.200\,bps, khung 8N1, phục vụ trình đơn tương tác, in báo cáo kiểm chứng và truyền bảng nút mới từ PC \cite{amd_periph}.
-  \item \textbf{\texttt{axi\_gpio\_0}:} Giao diện 2 kênh đọc 4 công tắc trượt \texttt{SW0..3} ở kênh 1 để chọn chỉ số mẫu $0..15$, và 4 nút nhấn \texttt{BTN0..3} ở kênh 2, trong đó \texttt{BTN0} kích hoạt suy luận còn \texttt{BTN1} chuyển đổi nóng giữa Iris và Wine \cite{amd_periph}.
-  \item \textbf{\texttt{axi\_timer\_0}:} Bộ đếm phần cứng 32-bit chạy đồng bộ ở 100\,MHz với độ phân giải 10\,ns/chu kỳ, cung cấp phép đo chính xác tuyệt đối số chu kỳ thực thi giữa tăng tốc phần cứng \texttt{dtree\_ip} và hàm duyệt cây thuần C chạy trên MicroBlaze \cite{amd_periph}.
+  \item \textbf{\texttt{axi\_uartlite\_0}:} Kênh truyền nhận nối tiếp USB-UART tốc độ 115.200\,bps, khung 8N1, phục vụ trình đơn tương tác, in báo cáo kiểm chứng và truyền bảng nút mới từ PC \cite{amd_uart}.
+  \item \textbf{\texttt{axi\_gpio\_0}:} Giao diện 2 kênh đọc 4 công tắc trượt \texttt{SW0..3} ở kênh 1 để chọn chỉ số mẫu $0..15$, và 4 nút nhấn \texttt{BTN0..3} ở kênh 2, trong đó \texttt{BTN0} kích hoạt suy luận còn \texttt{BTN1} chuyển đổi nóng giữa Iris và Wine \cite{amd_gpio}.
+  \item \textbf{\texttt{axi\_timer\_0}:} Bộ đếm phần cứng 32-bit chạy đồng bộ ở 100\,MHz với độ phân giải 10\,ns/chu kỳ, cung cấp phép đo chính xác tuyệt đối số chu kỳ thực thi giữa tăng tốc phần cứng \texttt{dtree\_ip} và hàm duyệt cây thuần C chạy trên MicroBlaze \cite{amd_timer}.
 \end{itemize}
