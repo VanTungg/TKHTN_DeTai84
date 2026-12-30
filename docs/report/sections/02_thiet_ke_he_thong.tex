@@ -22,21 +22,23 @@ Hình~\ref{fig:sys_arch} thể hiện kiến trúc tổng thể của hệ thố
 ]
 
 % PC Host column
-\node[hostblk, minimum width=3.6cm, minimum height=1.25cm] (pc) at (-8.6, 1.65)
+\node[hostblk, minimum width=3.6cm, minimum height=1.25cm] (pc) at (-8.6, 1.85)
   {\textbf{PC Host (Python 3.14)}\\CART \texttt{int8} (\texttt{train\_and\_export.py})\\Golden Model \& \texttt{serial\_demo.py}};
-\node[extblk, minimum width=3.6cm, minimum height=1.15cm] (io_in) at (-8.6, -1.75)
+\node[extblk, minimum width=3.6cm, minimum height=1.15cm] (io_in) at (-8.6, -1.55)
   {\textbf{Ngoại vi đầu vào kit}\\4 công tắc \texttt{SW0..3}\\4 nút nhấn \texttt{BTN0..3}};
 
 % MicroBlaze + LMB + Peripherals
-\node[sysblk, minimum width=3.3cm] (uart) at (-2.7, 1.65)
+\node[sysblk, minimum width=3.3cm] (uart) at (-2.7, 1.85)
   {\textbf{axi\_uartlite\_0}\\115.200\,bps 8N1\\Base \texttt{0x4060\_0000}};
-\node[sysblk, minimum width=3.3cm] (mb) at (-2.7, 0.0)
-  {\textbf{microblaze\_0} (100\,MHz)\\Firmware C (\texttt{27,0\,KB})\\LMB 128\,KB BRAM (\texttt{0x0})};
-\node[sysblk, minimum width=3.3cm] (gpio) at (-2.7, -1.75)
-  {\textbf{axi\_gpio\_0} + \textbf{axi\_timer\_0}\\GPIO \texttt{0x4000\_0000}\\Timer \texttt{0x41C0\_0000}};
+\node[sysblk, minimum width=3.3cm] (mb) at (-2.7, 0.20)
+  {\textbf{microblaze\_0} (100\,MHz)\\Firmware C (\texttt{27,1\,KB})\\LMB 128\,KB BRAM (\texttt{0x0})};
+\node[sysblk, minimum width=3.3cm] (gpio) at (-2.7, -1.55)
+  {\textbf{axi\_gpio\_0}\\Base \texttt{0x4000\_0000}\\Kênh 1: \texttt{SW}; Kênh 2: \texttt{BTN}};
+\node[sysblk, minimum width=3.3cm, minimum height=0.78cm] (timer) at (-2.7, -3.10)
+  {\textbf{axi\_timer\_0} (100\,MHz)\\Base \texttt{0x41C0\_0000}};
 
 % AXI Interconnect
-\node[sysblk, minimum width=1.7cm, minimum height=4.1cm] (xbar) at (1.15, 0.0)
+\node[sysblk, minimum width=1.7cm, minimum height=5.6cm] (xbar) at (1.15, -0.60)
   {\textbf{AXI4-Lite}\\Inter-\\connect\\(32-bit)};
 
 % dtree_ip_0 internal box
@@ -51,12 +53,14 @@ Hình~\ref{fig:sys_arch} thể hiện kiến trúc tổng thể của hệ thố
 \node[draw=black, dashed, thick, rounded corners=3pt, fit=(axislv)(nodemem)(core),
       inner sep=10pt, label={[font=\footnotesize\bfseries, text=black]above:\texttt{dtree\_ip\_0} (Base \texttt{0x0002\_0000}, 100\,MHz)}] (ipbox) {};
 
-% Output LEDs
-\node[extblk, minimum width=3.3cm, minimum height=0.95cm] (leds) at (11.1, -3.0)
-  {\textbf{LEDs \texttt{LD4..7} \& \texttt{IRQ}}\\\texttt{\{done \& \textasciitilde err, class[2:0]\}}};
+% Output LEDs and open IRQ
+\node[extblk, minimum width=3.3cm, minimum height=0.88cm] (leds) at (11.1, -3.05)
+  {\textbf{LEDs \texttt{LD4..7}}\\\texttt{\{done \& \textasciitilde err, class[2:0]\}}};
+\node[draw=black!65, dashed, rounded corners=2pt, align=center, font=\scriptsize, inner sep=3pt, fill=white] (irqopen) at (6.7, -3.05)
+  {\texttt{irq} (mở rộng, để ngỏ trên SoC)};
 
 % Clock & Reset
-\node[extblk, minimum width=4.3cm, minimum height=0.72cm] (clk) at (1.15, -3.1)
+\node[extblk, minimum width=4.3cm, minimum height=0.72cm] (clk) at (1.15, -4.35)
   {\textbf{clk\_wiz\_0} (100\,MHz MMCM) + \textbf{rst\_clk\_wiz\_0\_100M}};
 
 % Connections
@@ -64,15 +68,17 @@ Hình~\ref{fig:sys_arch} thể hiện kiến trúc tổng thể của hệ thố
 \draw[->, thick] (io_in.east) -- node[above=2pt,lbl]{8 bit} (gpio.west);
 
 \draw[<->, thick] (uart.east) -- (xbar.west |- uart.east);
-\draw[<->, thick] (mb.east) -- node[above=2pt,lbl]{\texttt{M\_AXI}} (xbar.west);
+\draw[<->, thick] (mb.east) -- node[above=2pt,lbl]{\texttt{M\_AXI}} (xbar.west |- mb.east);
 \draw[<->, thick] (gpio.east) -- (xbar.west |- gpio.east);
+\draw[<->, thick] (timer.east) -- (xbar.west |- timer.east);
 
 \draw[<->, thick] (xbar.east |- axislv.west) -- node[above=2pt,lbl]{\texttt{s\_axi}} (axislv.west);
 \draw[<->, thick] (axislv.south) -- node[right=2pt,lbl]{R/W (\texttt{!busy})} (nodemem.north);
 \draw[->, thick] ([yshift=-2.5mm]axislv.east) -- ++(0.7,0) |- node[pos=0.75,above=1pt,lbl]{\texttt{FEAT, CTRL}} ([yshift=1.5mm]core.west);
 \draw[->, thick] (nodemem.east) -- ++(0.7,0) |- node[pos=0.75,below=1pt,lbl]{0-clk read} ([yshift=-4.5mm]core.west);
 \draw[->, thick] ([yshift=6.5mm]core.west) -- ++(-0.7,0) |- node[pos=0.75,above=1pt,lbl]{\texttt{RES, STAT}} ([yshift=3.5mm]axislv.east);
-\draw[->, thick] (core.south) -- node[right=2pt,lbl]{\texttt{led\_out[3:0], irq}} (leds.north);
+\draw[->, thick] (core.south) -- node[right=2pt,lbl]{\texttt{led\_out[3:0]}} (leds.north);
+\draw[->, dashed, black!75] ([xshift=-0.8cm]core.south) |- (irqopen.east);
 \draw[->, dashed, black!75] (clk.north) -- node[right=2pt,lbl]{\texttt{100\,MHz}} (xbar.south);
 
 \end{tikzpicture}%
@@ -86,7 +92,7 @@ Luồng hoạt động toàn trình của hệ thống diễn ra qua năm công 
   \item \textbf{Huấn luyện và lượng tử hóa ngoại tuyến trên PC:} Tập lệnh \texttt{train\_and\_export.py} chuẩn hóa dữ liệu UCI Iris và Wine sang \texttt{int8}, huấn luyện cây CART giới hạn 15 nút rồi xuất đồng bộ bảng từ nhớ 32-bit sang tệp \texttt{.mem} cho XSim và tệp tiêu đề \texttt{dtree\_models.h} cho firmware C.
   \item \textbf{Nạp bảng nút và xác thực đọc ngược:} MicroBlaze ghi 15 từ \texttt{NODE\_WORD} vào cửa sổ địa chỉ \texttt{0x0002\_0040..0x0002\_0078} qua bus AXI4-Lite, sau đó đọc ngược toàn bộ 15 ô để kiểm tra toàn vẹn dữ liệu trước khi suy luận.
   \item \textbf{Đóng gói đặc trưng và kích hoạt suy luận:} Phần mềm đóng gói tối đa 8 đặc trưng \texttt{int8} vào hai thanh ghi 32-bit gồm \texttt{FEAT\_0} chứa \texttt{x[3:0]} và \texttt{FEAT\_1} chứa \texttt{x[7:4]}, rồi ghi \texttt{CTRL[0] = 1} phát xung đơn chu kỳ \texttt{START} kích hoạt lõi.
-  \item \textbf{Duyệt cây phần cứng tốc độ 1 nút/chu kỳ:} Lõi \texttt{dtree\_core} bắt đầu từ nút gốc \texttt{idx = 0}, chọn kênh đặc trưng qua bộ dồn kênh 8:1, so sánh có dấu \texttt{int8} và nhảy chỉ số con trong 1--5 chu kỳ tới khi gặp nút lá hoặc phát hiện lỗi bảo vệ, chốt kết quả vào thanh ghi \texttt{RESULT} và cập nhật trực tiếp ra đèn \texttt{LD4..7}.
+  \item \textbf{Duyệt cây phần cứng tốc độ 1 nút/chu kỳ:} Lõi \texttt{dtree\_core} bắt đầu từ nút gốc \texttt{idx = 0}, chọn kênh đặc trưng qua bộ dồn kênh 8:1, so sánh có dấu \texttt{int8} và nhảy chỉ số con trong 1--5 chu kỳ duyệt (2--6 chu kỳ tổng gồm cả chu kỳ \texttt{S\_FINISH}) tới khi gặp nút lá hoặc phát hiện lỗi bảo vệ, chốt kết quả vào thanh ghi \texttt{RESULT} và cập nhật trực tiếp ra đèn \texttt{LD4..7}.
   \item \textbf{Đọc kết quả, đo hiệu năng và nạp nóng qua UART:} MicroBlaze đọc \texttt{STATUS} và \texttt{RESULT}, ghi nhận số chu kỳ thực thi bằng \texttt{axi\_timer\_0}, xuất nhật ký qua UART 115.200\,bps và cho phép nạp nóng cây mới từ \texttt{serial\_demo.py} hoặc thử nghiệm trực tiếp bằng \texttt{SW0..3} và \texttt{BTN0..1}.
 \end{enumerate}
 
@@ -169,7 +175,9 @@ Mỗi nút trong bảng \texttt{node\_mem[0..14]} chiếm trọn 1 từ 32-bit c
 \label{tab:nodeword}
 \end{table}
 
-Hai bộ dữ liệu chuẩn từ UCI Machine Learning Repository \cite{uci_iris,uci_wine} được dùng để kiểm chứng toàn diện cả hai chế độ đặc trưng của khối IP. Bộ UCI Iris gồm 150 mẫu thuộc 3 lớp với 4 đặc trưng là \texttt{sepal\_len}, \texttt{sepal\_wid}, \texttt{petal\_len} và \texttt{petal\_wid}; trong khi bộ UCI Wine gồm 178 mẫu thuộc 3 lớp với 8 đặc trưng gồm \texttt{alcohol}, \texttt{malic\_acid}, \texttt{alcalinity}, \texttt{flavanoids}, \texttt{color\_int}, \texttt{hue}, \texttt{od280\_od315} và \texttt{proline}. Hình~\ref{fig:flow_python} mô tả quy trình tách tập huấn luyện/kiểm thử trước khi tính biên lượng tử hóa \texttt{int8} (tránh rò rỉ dữ liệu), huấn luyện cây CART và kiểm chứng nhất quán bit với mô hình tham chiếu Golden; Bảng~\ref{tab:ml_results} và Hình~\ref{fig:trees} tổng hợp kết quả huấn luyện trực tiếp từ \nolinkurl{python/train_and_export.py}.
+Hai bộ dữ liệu chuẩn từ UCI Machine Learning Repository \cite{uci_iris,uci_wine} được dùng để kiểm chứng cả hai chế độ đặc trưng của khối IP. Bộ UCI Iris gồm 150 mẫu thuộc 3 lớp với đủ 4 đặc trưng là \texttt{sepal\_len}, \texttt{sepal\_wid}, \texttt{petal\_len} và \texttt{petal\_wid}. Đối với bộ UCI Wine (178 mẫu thuộc 3 lớp, nguyên gốc có 13 đặc trưng), tệp \nolinkurl{python/datasets.py} chọn thủ công có chủ đích 8 đặc trưng có khả năng phân tách phổ biến nhất gồm \texttt{alcohol}, \texttt{malic\_acid}, \texttt{alcalinity}, \texttt{flavanoids}, \texttt{color\_int}, \texttt{hue}, \texttt{od280\_od315} và \texttt{proline} (loại 5 đặc trưng \texttt{ash}, \texttt{magnesium}, \texttt{total\_phenols}, \texttt{nonflavanoid\_phenols} và \texttt{proanthocyanins}) nhằm phù hợp đúng giới hạn tối đa 8 kênh \texttt{int8} của khối IP (\texttt{FEAT\_0} chứa \texttt{x[0..3]}, \texttt{FEAT\_1} chứa \texttt{x[4..7]}, trường \texttt{feature\_id} 3-bit) và kiểm chứng đầy đủ 4 kênh mở rộng trên thanh ghi \texttt{FEAT\_1}.
+
+Về bộ huấn luyện, thay vì gọi thư viện sẵn như \texttt{scikit-learn}, lớp \texttt{ExactCartInt8Tree} trong \nolinkurl{python/train_and_export.py} tự cài đặt thuật toán CART Gini theo chiến lược mở rộng ưu tiên lá có độ giảm tạp lớn nhất (\textit{best-first / leaf-wise}) trực tiếp trên dữ liệu lượng tử hóa \texttt{int8} với ngưỡng nguyên $T = \lfloor(v_k + v_{k+1})/2\rfloor$, dừng khi đạt \texttt{max\_leaf\_nodes = 8} hoặc \texttt{max\_depth = 4}. Hình~\ref{fig:flow_python} mô tả quy trình tách tập huấn luyện/kiểm thử trước khi tính biên lượng tử hóa \texttt{int8} (tránh rò rỉ dữ liệu), huấn luyện cây CART và kiểm chứng nhất quán bit với mô hình tham chiếu Golden theo chuẩn lưu đồ ISO~5807 \cite{iso5807}; Bảng~\ref{tab:ml_results} và Hình~\ref{fig:trees} tổng hợp kết quả huấn luyện trực tiếp từ \nolinkurl{python/train_and_export.py}.
 
 \begin{figure}[H]
 \centering
@@ -183,17 +191,17 @@ Hai bộ dữ liệu chuẩn từ UCI Machine Learning Repository \cite{uci_iris
 \scriptsize
 \begin{tabularx}{\textwidth}{@{}lcccc>{\RaggedRight\arraybackslash}X@{}}
 \toprule
-\textbf{Tập dữ liệu} & \textbf{Mẫu / Đặc trưng} & \textbf{Nút / Độ sâu} & \textbf{Chính xác (Train / Test / Toàn tập)} & \textbf{Khớp Golden} & \textbf{Độ trễ lõi TB (100\,MHz)} \\
+\textbf{Tập dữ liệu} & \textbf{Mẫu / Đặc trưng} & \textbf{Nút / Độ sâu} & \textbf{Chính xác (Test / Train / Toàn tập)} & \textbf{Khớp Golden} & \textbf{Độ trễ \texttt{S\_TRAVERSE} TB (100\,MHz)} \\
 \midrule
-UCI Iris \cite{uci_iris} & 150 / 4 (\texttt{int8}) & 13/15 -- 4/4 & 100,00\,\% / 93,33\,\% / 98,67\,\% (148/150) & 150/150 (100\,\%) & 3,39 chu kỳ (33,9\,ns) \\
-UCI Wine \cite{uci_wine} & 178 / 8 (\texttt{int8}) & 15/15 -- 4/4 & 100,00\,\% / 91,67\,\% / 98,31\,\% (175/178) & 178/178 (100\,\%) & 3,73 chu kỳ (37,3\,ns) \\
+UCI Iris \cite{uci_iris} & 150 / 4 (\texttt{int8}) & 13/15 -- 4/4 & \textbf{93,33\,\%} / 100,00\,\% / 98,67\,\% (148/150) & 150/150 (100\,\%) & 3,39 chu kỳ (33,9\,ns) \\
+UCI Wine \cite{uci_wine} & 178 / 8 trên 13 (\texttt{int8}) & 15/15 -- 4/4 & \textbf{91,67\,\%} / 100,00\,\% / 98,31\,\% (175/178) & 178/178 (100\,\%) & 3,73 chu kỳ (37,3\,ns) \\
 \bottomrule
 \end{tabularx}
-\caption{Kết quả huấn luyện cây quyết định \texttt{int8} và đối chiếu Golden Model (\texttt{train\_and\_export.py})}
+\caption{Kết quả huấn luyện cây quyết định \texttt{int8} (\texttt{seed=42}, chia phân tầng 80/20) và đối chiếu Golden Model}
 \label{tab:ml_results}
 \end{table}
 
-Bảng~\ref{tab:conf_matrix} trình bày ma trận nhầm lẫn thực nghiệm cho cả toàn tập và tập kiểm thử trên mô hình lượng tử hóa \texttt{int8}. Trên UCI Iris, toàn bộ 50 mẫu \textit{Setosa} và 50 mẫu \textit{Versicolor} được phân loại đúng 100\,\%; hai mẫu sai duy nhất \texttt{\#106} và \texttt{\#129} thuộc tập kiểm thử đều là mẫu \textit{Virginica} nằm tại vùng giao thoa tự nhiên với \textit{Versicolor}. Tương tự trên UCI Wine, ba mẫu sai \texttt{\#27}, \texttt{\#61} và \texttt{\#136} trên tập kiểm thử xuất phát thuần túy từ giới hạn dung lượng 15 nút và độ sâu~4 nhằm tránh quá khớp khi độ chính xác tập huấn luyện đạt 100\,\%, hoàn toàn không có sai số lượng tử hóa khi đối chiếu phần cứng ở mức 328/328 mẫu.
+Bảng~\ref{tab:conf_matrix} trình bày ma trận nhầm lẫn thực nghiệm cho tập kiểm thử và toàn tập trên mô hình lượng tử hóa \texttt{int8}. Trên tập kiểm thử độc lập (tỷ lệ 20\,\%, \texttt{seed=42}), mô hình đạt \textbf{93,33\,\%} (28/30 mẫu) trên UCI Iris và \textbf{91,67\,\%} (33/36 mẫu) trên UCI Wine; chỉ số trên toàn tập (98,67\,\% và 98,31\,\%) bao gồm 80\,\% mẫu huấn luyện đạt 100\,\% và được dùng làm bộ kiểm thử đối chiếu khớp bit 328/328 mẫu cho phần cứng. Các trường hợp phân loại sai trên tập kiểm thử (2 mẫu Iris \texttt{\#106}, \texttt{\#129} thuộc lớp \textit{Virginica} và 3 mẫu Wine \texttt{\#27}, \texttt{\#61}, \texttt{\#136}) phản ánh sai số tổng quát hóa tự nhiên của mô hình cây đơn giới hạn 15 nút, độ sâu $\le 4$ tại vùng giao thoa giữa các lớp, không phải sai lệch từ triển khai phần cứng (vì mô hình tham chiếu Golden khớp 328/328 mẫu ở mức từng bit).
 
 \begin{table}[H]
 \centering
@@ -233,18 +241,20 @@ Bảng~\ref{tab:conf_matrix} trình bày ma trận nhầm lẫn thực nghiệm 
 
 \subsection{Kiến trúc lõi suy luận \texttt{dtree\_core} và máy trạng thái FSM}
 
-Khối \texttt{dtree\_core.v} lưu trữ \texttt{reg [31:0] node\_mem [0:14]} hoàn toàn trên 480 thanh ghi flip-flop slice theo quy chuẩn mô tả thanh ghi đồng bộ của Vivado Synthesis \cite{ug901}, loại bỏ hoàn toàn độ trễ đọc đồng bộ 1 chu kỳ của Block RAM. Bảng~\ref{tab:arch_tradeoff} so sánh phương án đánh đổi kiến trúc này với hai cách tiếp cận phổ biến khác trên FPGA; ở mỗi chu kỳ trong trạng thái \texttt{S\_TRAVERSE}, mạch tổ hợp thực hiện đồng thời bốn thao tác trong đúng 1 chu kỳ 10\,ns: giải mã từ nút \texttt{node\_mem[curr\_idx]}, chọn byte đặc trưng \texttt{sel\_feat} qua bộ dồn kênh 8:1, so sánh có dấu \texttt{s\_feat <= s\_thresh} và tính chỉ số nút kế tiếp \texttt{next\_idx}. Hình~\ref{fig:core_fsm} mô tả máy trạng thái 3 trạng thái, còn Thuật toán~\ref{alg:traverse} trình bày chính xác trình tự ưu tiên kiểm tra và bảo vệ phần cứng tại mỗi cạnh lên xung nhịp.
+Khối \texttt{dtree\_core.v} lưu trữ \texttt{reg [31:0] node\_mem [0:14]} trên 480 thanh ghi flip-flop slice theo quy chuẩn mô tả thanh ghi đồng bộ của Vivado Synthesis \cite{ug901}, tránh độ trễ đọc đồng bộ 1 chu kỳ của Block RAM. Bảng~\ref{tab:arch_tradeoff} so sánh phương án đánh đổi kiến trúc này với ba cách tiếp cận phổ biến khác trên FPGA (mạch tổ hợp cứng, LUTRAM phân tán và Block RAM); ở mỗi chu kỳ trong trạng thái \texttt{S\_TRAVERSE}, mạch tổ hợp thực hiện đồng thời bốn thao tác trong đúng 1 chu kỳ 10\,ns: giải mã từ nút \texttt{node\_mem[curr\_idx]}, chọn byte đặc trưng \texttt{sel\_feat} qua bộ dồn kênh 8:1, so sánh có dấu \texttt{s\_feat <= s\_thresh} và tính chỉ số nút kế tiếp \texttt{next\_idx}. Hình~\ref{fig:core_fsm} mô tả máy trạng thái 3 trạng thái, còn Thuật toán~\ref{alg:traverse} trình bày chính xác trình tự ưu tiên kiểm tra và bảo vệ phần cứng tại mỗi cạnh lên xung nhịp.
 
 \begin{table}[H]
 \centering
 \scriptsize
-\begin{tabularx}{\textwidth}{@{}lcccX@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}L{2.9cm}C{2.4cm}C{1.95cm}C{1.9cm}>{\RaggedRight\arraybackslash}X@{}}
 \toprule
-\textbf{Phương án kiến trúc} & \textbf{Độ trễ / nút} & \textbf{BRAM / FF} & \textbf{Nạp nóng mô hình} & \textbf{Đánh giá phù hợp cho Đề tài 84} \\
+\textbf{Phương án kiến trúc} & \textbf{Độ trễ suy luận} & \textbf{BRAM / FF} & \textbf{Nạp nóng mô hình} & \textbf{Đánh giá phù hợp cho Đề tài 84} \\
 \midrule
-Mạch tổ hợp \texttt{if/else} cứng & 1 chu kỳ cả cây & 0\,BRAM, ít FF & Không (tổng hợp lại) & Phải tạo bitstream mới mỗi khi đổi Iris $\leftrightarrow$ Wine \\
-Bảng nút trên Block RAM \cite{saqib_tc2015,owaida_fpl2017} & $\ge 2$ chu kỳ (hoặc đường ống) & Tốn $\ge 1$ \texttt{RAMB18} & Có & Mạnh cho cây sâu / rừng cây, dư thừa với 480\,bit \\
-\textbf{Bảng 15 nút trên Flip-Flop (\texttt{dtree\_ip})} & \textbf{1 chu kỳ/nút (0-clk đọc)} & \textbf{0\,BRAM, 480\,FF} & \textbf{Có (15 lệnh AXI)} & \textbf{Tối ưu: cực nhanh, không dùng BRAM, nạp nóng tức thì} \\
+Mạch tổ hợp \texttt{if/else} cứng & 1 chu kỳ toàn cây & 0\,BRAM, ít FF & Không (tổng hợp lại) & Phải tạo bitstream mới mỗi khi đổi Iris $\leftrightarrow$ Wine \\
+Bảng nút trên LUTRAM (Distributed RAM) & 1 chu kỳ/nút (đọc bất đồng bộ) & 0\,BRAM, tốn LUTM & Có (15 lệnh AXI) & Phương án trung gian giảm FF; cần khối \texttt{SLICEM} và khó theo dõi trực tiếp các trường bit trong mô phỏng hơn thanh ghi rời \\
+Bảng nút trên Block RAM \cite{saqib_tc2015,owaida_fpl2017} & $\ge 2$ chu kỳ/nút (hoặc đường ống) & Tốn $\ge 1$ \texttt{RAMB18} & Có & Phù hợp cho cây sâu hoặc rừng cây lớn, dư thừa dung lượng với bảng 480\,bit \\
+\textbf{Bảng 15 nút trên Flip-Flop (\texttt{dtree\_ip})} & \textbf{1 chu kỳ/nút (0-clk đọc)} & \textbf{0\,BRAM, 480\,FF} & \textbf{Có (15 lệnh AXI)} & \textbf{Phù hợp với bảng 15 nút: 0\,BRAM, độ trễ thấp, cấu trúc RTL tường minh và nạp nóng nhanh} \\
 \bottomrule
 \end{tabularx}
 \caption{So sánh đánh đổi kiến trúc triển khai cây quyết định trên FPGA Artix-7}
@@ -297,7 +307,7 @@ Bảng nút trên Block RAM \cite{saqib_tc2015,owaida_fpl2017} & $\ge 2$ chu k�
 \end{algorithmic}
 \end{algorithm}
 
-Thứ tự ưu tiên trong Thuật toán~\ref{alg:traverse} giải quyết triệt để hai tình huống biên: kiểm tra \texttt{curr\_idx >= 15} đặt trước \texttt{cur\_is\_leaf} để tránh đọc rác ngoài mảng, còn kiểm tra \texttt{cur\_is\_leaf} đặt trước \texttt{step\_cnt == 4} để một nút lá nằm tại độ sâu 4 sau đúng 4 phép so sánh vẫn hoàn tất hợp lệ thay vì bị báo lỗi vòng lặp. Để bổ trợ cho góc nhìn chuyển trạng thái tổng quát ở Hình~\ref{fig:core_fsm} và đặc tả theo cạnh xung nhịp ở Thuật toán~\ref{alg:traverse}, Hình~\ref{fig:flow_rtl} trình bày lưu đồ luồng điều khiển và bảo vệ lỗi của lõi \texttt{dtree\_core} theo chuẩn ISO~5807.
+Thứ tự ưu tiên trong Thuật toán~\ref{alg:traverse} xử lý rõ hai tình huống biên: kiểm tra \texttt{curr\_idx >= 15} đặt trước \texttt{cur\_is\_leaf} để tránh đọc ngoài mảng, còn kiểm tra \texttt{cur\_is\_leaf} đặt trước \texttt{step\_cnt == 4} để một nút lá nằm tại độ sâu 4 sau đúng 4 phép so sánh vẫn hoàn tất hợp lệ thay vì bị báo lỗi vòng lặp. Lưu ý rằng thanh ghi \texttt{RESULT[3:0]} hỗ trợ đầy đủ 16 lớp (\texttt{0..15}), trong khi cổng vật lý \texttt{led\_out = \{done \& \textasciitilde err, class\_out[2:0]\}} chỉ đưa 3 bit thấp ra \texttt{LD6..LD4} để hiển thị trực tiếp lớp \texttt{0..7} (với các lớp \texttt{8..15}, phần mềm đọc giá trị đầy đủ qua thanh ghi \texttt{RESULT}). Để bổ trợ cho góc nhìn chuyển trạng thái tổng quát ở Hình~\ref{fig:core_fsm} và đặc tả theo cạnh xung nhịp ở Thuật toán~\ref{alg:traverse}, Hình~\ref{fig:flow_rtl} trình bày lưu đồ luồng điều khiển và bảo vệ lỗi của lõi \texttt{dtree\_core} theo chuẩn ISO~5807 \cite{iso5807}.
 
 \begin{figure}[H]
 \centering
@@ -311,8 +321,8 @@ Thứ tự ưu tiên trong Thuật toán~\ref{alg:traverse} giải quyết tri�
 Khối \texttt{dtree\_axi\_lite.v} dùng không gian địa chỉ 7-bit với \texttt{C\_S\_AXI\_ADDR\_WIDTH = 7} và giải mã theo chỉ số từ \texttt{addr[6:2]}, áp dụng ba cơ chế bảo đảm độ tin cậy ở mức giao thức bus:
 \begin{enumerate}
   \item \textbf{Tách độc lập kênh \texttt{AW} và \texttt{W}:} Sử dụng hai thanh ghi chốt riêng \texttt{aw\_captured} và \texttt{w\_captured} với điều kiện sẵn sàng \texttt{s\_axi\_awready = !aw\_captured \&\& !s\_axi\_bvalid} và \texttt{s\_axi\_wready = !w\_captured \&\& !s\_axi\_bvalid}. Tín hiệu thực thi ghi \texttt{write\_fire = (aw\_captured || aw\_hs) \&\& (w\_captured || w\_hs)} xử lý đồng đều cả ba kịch bản bắt tay gồm ghi đồng thời, \texttt{AW} trước \texttt{W} và \texttt{W} trước \texttt{AW} mà không bao giờ gây treo bus \cite{arm_axi}.
-  \item \textbf{Khóa ghi phần cứng khi lõi đang bận:} Mọi lệnh ghi từ bus vào \texttt{FEAT\_0}, \texttt{FEAT\_1} và \texttt{NODE\_MEM[0..14]} đều được ràng buộc bởi điều kiện \texttt{!core\_busy}, ngăn phần mềm làm sai lệch đặc trưng hoặc cấu trúc cây trong lúc FSM đang duyệt.
-  \item \textbf{Che trễ 1 chu kỳ cho thanh ghi \texttt{STATUS} ngay sau lệnh \texttt{START}:} Do \texttt{start\_pulse\_reg} được chốt tại cạnh lên xung nhịp kết thúc giao dịch ghi \texttt{CTRL}, lõi \texttt{dtree\_core} sẽ bước vào \texttt{S\_TRAVERSE} ở chu kỳ kế tiếp. Nếu vi xử lý đọc \texttt{STATUS} ngay lập tức sau khi ghi \texttt{START}, cờ \texttt{core\_done} cũ của lần suy luận trước có thể chưa kịp xóa. Khối \texttt{dtree\_axi\_lite.v} loại bỏ hoàn toàn nguy cơ đọc nhầm này bằng cách gán tổ hợp khi đọc \texttt{STATUS}: \texttt{BUSY = core\_busy | start\_pulse\_reg} và \texttt{DONE = core\_done \& \textasciitilde start\_pulse\_reg}.
+  \item \textbf{Khóa ghi phần cứng khi lõi đang bận và quy ước phản hồi bus:} Mọi lệnh ghi từ bus vào \texttt{FEAT\_0}, \texttt{FEAT\_1} và \texttt{NODE\_MEM[0..14]} đều được ràng buộc bởi điều kiện \texttt{!core\_busy}, ngăn phần mềm làm sai lệch đặc trưng hoặc cấu trúc cây trong lúc FSM đang duyệt. Trong hiện thực hiện tại của \texttt{dtree\_axi\_lite.v}, các giao dịch ghi bị khóa khi \texttt{core\_busy = 1} hoặc truy cập vào địa chỉ chưa ánh xạ bị bỏ qua ở tầng thanh ghi nhưng slave vẫn trả phản hồi \texttt{s\_axi\_bresp = 2'b00} (\texttt{OKAY}) thay vì phát \texttt{SLVERR} (tương tự, đọc địa chỉ chưa ánh xạ trả về \texttt{32'd0} với \texttt{RRESP = OKAY}); phần mềm cần chờ \texttt{STATUS[BUSY] = 0} trước khi ghi dữ liệu mới.
+  \item \textbf{Che trễ 1 chu kỳ cho thanh ghi \texttt{STATUS} ngay sau lệnh \texttt{START}:} Do \texttt{start\_pulse\_reg} được chốt tại cạnh lên xung nhịp kết thúc giao dịch ghi \texttt{CTRL}, lõi \texttt{dtree\_core} sẽ bước vào \texttt{S\_TRAVERSE} ở chu kỳ kế tiếp. Nếu vi xử lý đọc \texttt{STATUS} ngay lập tức sau khi ghi \texttt{START}, cờ \texttt{core\_done} cũ của lần suy luận trước có thể chưa kịp xóa. Khối \texttt{dtree\_axi\_lite.v} khắc phục nguy cơ đọc nhầm này bằng cách gán tổ hợp khi đọc \texttt{STATUS}: \texttt{BUSY = core\_busy | start\_pulse\_reg} và \texttt{DONE = core\_done \& \textasciitilde start\_pulse\_reg}.
 \end{enumerate}
 
 Chi tiết đầy đủ bản đồ thanh ghi từ \texttt{0x00} đến \texttt{0x78} được trình bày tại Phụ lục~A. Toàn bộ ba tệp RTL gồm \texttt{dtree\_core.v}, \texttt{dtree\_axi\_lite.v} và \texttt{dtree\_ip.v} được đóng gói thành Vivado Custom IP qua tập lệnh \nolinkurl{scripts/package_dtree_ip.tcl}. Quá trình đóng gói thực hiện tổng hợp độc lập, sinh tệp mô tả \texttt{component.xml}, giao diện cấu hình \texttt{xgui/} và chạy kiểm tra toàn vẹn \texttt{ipx::check\_integrity} với cấu hình tóm tắt tại Bảng~\ref{tab:ip_pkg}.
@@ -346,20 +356,20 @@ Bảng~\ref{tab:latency} phân rã ngân sách độ trễ tính bằng chu kỳ
 \textbf{Công đoạn thực thi} & \textbf{Độ trễ tính toán (RTL) / Đo thực tế bằng \texttt{AXI Timer} (100\,MHz)} \\
 \midrule
 Lõi \texttt{dtree\_core} (sâu $d \in [0,4]$) & $d + 1$ chu kỳ duyệt (\texttt{S\_TRAVERSE}) + 1 chu kỳ \texttt{S\_FINISH} = 2--6 chu kỳ tổng; trường \texttt{CYCLES} ghi $d + 1 \in [1, 5]$ chu kỳ (10--50\,ns) \\
-Trung bình lõi \texttt{dtree\_core} & Iris: \textbf{3,39 chu kỳ} (33,9\,ns); Wine: \textbf{3,73 chu kỳ} (37,3\,ns) \\
-Chi phí giao dịch CPU + AXI4-Lite & Ghi \texttt{FEAT\_0}, \texttt{FEAT\_1}, \texttt{CTRL[START]}, vòng hỏi \texttt{STATUS[DONE]}, đọc \texttt{RESULT}: $\approx$ 147 chu kỳ bus/lệnh MicroBlaze \\
+Trung bình lõi \texttt{dtree\_core} (\texttt{S\_TRAVERSE}) & Iris: \textbf{3,39 chu kỳ} (33,9\,ns); Wine: \textbf{3,73 chu kỳ} (37,3\,ns) \\
+Hiệu số phần mềm \& bus AXI4-Lite & Ghi \texttt{FEAT\_0}, \texttt{FEAT\_1}, \texttt{CTRL[START]}, vòng hỏi \texttt{STATUS[DONE]}, đọc \texttt{RESULT} và các lệnh đối chiếu kết quả trong vòng đo firmware: $\approx$ 147 chu kỳ/mẫu \\
 \midrule
-\textbf{Tổng HW (\texttt{dtree\_predict\_packed})} & \textbf{151 chu kỳ/mẫu} ($1{,}51\,\mu\text{s}$) -- Iris: 22.665 chu kỳ/150 mẫu; Wine: 26.893 chu kỳ/178 mẫu \\
-\textbf{Tổng SW (duyệt cây thuần C)} & Iris: \textbf{397 chu kỳ/mẫu} (59.699 chu kỳ/150 mẫu); Wine: \textbf{433 chu kỳ/mẫu} (77.136 chu kỳ/178 mẫu) \\
+\textbf{Tổng vòng đo HW (\texttt{main.c})} & \textbf{151 chu kỳ/mẫu} ($1{,}51\,\mu\text{s}$) -- Iris: 22.665 chu kỳ/150 mẫu; Wine: 26.893 chu kỳ/178 mẫu \\
+\textbf{Tổng vòng đo SW (duyệt cây thuần C)} & Iris: \textbf{397 chu kỳ/mẫu} (59.699 chu kỳ/150 mẫu); Wine: \textbf{433 chu kỳ/mẫu} (77.136 chu kỳ/178 mẫu) \\
 \bottomrule
 \end{tabularx}
 \par\vspace{3pt}
-\parbox{\textwidth}{\scriptsize\textit{Ghi chú: Thao tác nạp mô hình \texttt{dtree\_load\_tree} chỉ thực hiện 15 lệnh ghi AXI4-Lite một lần duy nhất mỗi khi đổi cây (không lặp lại theo từng mẫu suy luận), do đó được khấu hao qua toàn bộ lô dữ liệu kiểm thử.}}
+\parbox{\textwidth}{\scriptsize\textit{Ghi chú: (1) Thao tác nạp mô hình \texttt{dtree\_load\_tree} chỉ thực hiện 15 lệnh ghi AXI4-Lite một lần mỗi khi đổi cây, nên được khấu hao qua toàn bộ lô dữ liệu. (2) Trong \texttt{firmware/src/main.c}, vòng đo thời gian HW (\texttt{t0..t1}) có thêm các thao tác kiểm tra cờ \texttt{err}, đối chiếu \texttt{raw\_result}, thống kê độ chính xác \texttt{hw\_acc} và cộng dồn \texttt{total\_core\_cycles}, trong khi vòng đo SW chỉ gọi hàm dự đoán và kiểm tra \texttt{sw\_match}; do đó 151 chu kỳ/mẫu là cận trên thận trọng cho đường dẫn HW.}}
 \caption{Ngân sách độ trễ giữa lõi \texttt{dtree\_core}, hệ thống HW qua AXI4-Lite và SW thuần C ở 100\,MHz}
 \label{tab:latency}
 \end{table}
 
-Về chiến lược Reset, toàn hệ thống chạy đồng bộ trong một miền xung nhịp duy nhất \texttt{clk\_out1 = 100\,MHz} sinh từ \texttt{clk\_wiz\_0} và đồng bộ hóa nhả reset thông qua tín hiệu \texttt{peripheral\_aresetn} của \texttt{rst\_clk\_wiz\_0\_100M}, loại bỏ hoàn toàn các đường chuyển miền xung nhịp bất đồng bộ trong khối IP. Trong \texttt{dtree\_core.v}, hai cơ chế reset được phân tách có chủ đích:
+Về chiến lược Reset, toàn hệ thống chạy đồng bộ trong một miền xung nhịp duy nhất \texttt{clk\_out1 = 100\,MHz} sinh từ \texttt{clk\_wiz\_0} và đồng bộ hóa nhả reset thông qua tín hiệu \texttt{peripheral\_aresetn} của \texttt{rst\_clk\_wiz\_0\_100M}, loại bỏ các đường chuyển miền xung nhịp bất đồng bộ trong khối IP. Trong \texttt{dtree\_core.v}, hai cơ chế reset được phân tách có chủ đích:
 \begin{itemize}
   \item \textbf{Reset cứng \texttt{!rst\_n}:} Xóa toàn bộ FSM, thanh ghi kết quả và đặt sạch mảng 15 từ \texttt{node\_mem[0..14] <= 0}.
   \item \textbf{Reset mềm qua bit \texttt{CTRL[1]}:} Chỉ đưa FSM, cờ \texttt{done}, cờ \texttt{err} và các thanh ghi kết quả về trạng thái ban đầu mà \textbf{giữ nguyên nội dung \texttt{node\_mem}}, cho phép phần mềm phục hồi tức thì sau lỗi mà không phải nạp lại cây.
@@ -369,8 +379,8 @@ Về chiến lược Reset, toàn hệ thống chạy đồng bộ trong một m
 
 Firmware trên MicroBlaze biên dịch bằng \texttt{mb-gcc -O2 -Wall -Wextra} theo luồng System Device Tree trong Vitis~2025.2, tổ chức thành ba lớp rõ ràng:
 \begin{itemize}
-  \item \textbf{Lớp trình điều khiển trong \nolinkurl{firmware/src/dtree_driver.h/.c}:} Đóng gói các hàm thao tác thanh ghi gồm \texttt{dtree\_check\_version}, \texttt{dtree\_load\_tree}, \texttt{dtree\_verify\_tree} và \texttt{dtree\_predict\_packed}; tích hợp hàm tự chẩn đoán phần cứng \texttt{dtree\_hw\_selftest()} để kiểm tra các biên \texttt{-128/-127}, vòng lặp \texttt{0->1->0} và vượt biên \texttt{idx=15}; đồng thời cài đặt hàm thuần C \texttt{dtree\_sw\_predict\_packed()} dùng chung cấu trúc mảng \texttt{NODE\_WORD} để đối chuẩn công bằng với phần cứng.
-  \item \textbf{Ứng dụng điều khiển chính trong \nolinkurl{firmware/src/main.c}:} Ngay khi khởi động, chương trình tự động xác thực \texttt{VERSION}, chạy tự kiểm tra phần cứng (Self-Test), kiểm chứng toàn bộ 150 mẫu Iris và nạp nóng 178 mẫu Wine kèm đối chuẩn hiệu năng bằng \texttt{axi\_timer\_0}. Sau đó, chương trình vào vòng lặp phục vụ đồng thời giao diện vật lý trên kit (với \texttt{SW[3:0]} chọn chỉ số mẫu, \texttt{BTN0} chạy suy luận và \texttt{BTN1} chuyển đổi mô hình) và trình đơn tương tác UART gồm 5 phím lệnh: phím \texttt{1} chạy lại toàn bộ kiểm chứng; phím \texttt{2} chuyển đổi nóng Iris và Wine; phím \texttt{3} nhập tay 4 hoặc 8 đặc trưng \texttt{int8}; phím \texttt{4} nạp nóng 15 từ hex mới qua UART kèm đọc ngược xác nhận; và phím \texttt{5} in giải mã toàn bộ \texttt{NODE\_MEM[0..14]}.
+  \item \textbf{Lớp trình điều khiển trong \nolinkurl{firmware/src/dtree_driver.h/.c}:} Đóng gói các hàm thao tác thanh ghi gồm \texttt{dtree\_check\_version}, \texttt{dtree\_load\_tree}, \texttt{dtree\_verify\_tree} và \texttt{dtree\_predict\_packed} (vòng hỏi \texttt{STATUS[DONE]} có giới hạn chống treo \texttt{timeout = 1.000} lần đọc trả về mã lỗi \texttt{-1} khi quá hạn và giải mã cờ \texttt{err}/\texttt{err\_code}); tích hợp hàm tự chẩn đoán phần cứng \texttt{dtree\_hw\_selftest()} để kiểm tra các biên \texttt{-128/-127}, vòng lặp \texttt{0->1->0} và vượt biên \texttt{idx=15}; đồng thời cài đặt hàm thuần C \texttt{dtree\_sw\_predict\_packed()} dùng chung cấu trúc mảng \texttt{NODE\_WORD} để đối chuẩn với phần cứng.
+  \item \textbf{Ứng dụng điều khiển chính trong \nolinkurl{firmware/src/main.c}:} Ngay khi khởi động, chương trình tự động xác thực \texttt{VERSION}, chạy tự kiểm tra phần cứng (Self-Test), kiểm chứng toàn bộ 150 mẫu Iris và nạp nóng 178 mẫu Wine kèm đối chuẩn hiệu năng bằng \texttt{axi\_timer\_0}. Sau đó, chương trình vào vòng lặp phục vụ đồng thời giao diện vật lý trên kit (với \texttt{SW[3:0]} tạo tham số \texttt{sw\_idx} $\in [0,15]$ ánh xạ theo công thức \texttt{(sw\_idx * 9) mod 150} trên Iris và \texttt{(sw\_idx * 11) mod 178} trên Wine; \texttt{BTN0} chạy suy luận và \texttt{BTN1} chuyển đổi mô hình, kèm chống dội phần mềm \texttt{BTN\_DEBOUNCE\_CYCLES = 20.000.000} chu kỳ tương ứng 200\,ms ở 100\,MHz) và trình đơn tương tác UART gồm 5 phím lệnh: phím \texttt{1} chạy lại toàn bộ kiểm chứng; phím \texttt{2} chuyển đổi nóng Iris và Wine; phím \texttt{3} nhập tay 4 hoặc 8 đặc trưng \texttt{int8}; phím \texttt{4} nạp nóng 15 từ hex mới qua UART kèm đọc ngược xác nhận; và phím \texttt{5} in giải mã toàn bộ \texttt{NODE\_MEM[0..14]}.
   \item \textbf{Công cụ phía PC \nolinkurl{python/serial_demo.py}:} Hỗ trợ hai chế độ vận hành gồm kiểm thử ngoại tuyến \texttt{--mock --batch} đối chiếu 328/328 mẫu với Golden Model không cần phần cứng, và chế độ giao tiếp nối tiếp \texttt{--port COM13 --upload-model \{iris,wine\}} tự động gửi lệnh \texttt{4} cùng 15 dòng hex của mô hình mới xuống FPGA.
 \end{itemize}
 
@@ -378,7 +388,7 @@ Hình~\ref{fig:flow_fw} trình bày lưu đồ vận hành đầy đủ của ch
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.84\textwidth]{fig_flow_firmware.png}
+\includegraphics[height=0.78\textheight, width=0.84\textwidth, keepaspectratio]{fig_flow_firmware.png}
 \caption{Lưu đồ điều khiển phần mềm nhúng bare-metal trên MicroBlaze (\texttt{firmware/src/main.c})}
 \label{fig:flow_fw}
 \end{figure}

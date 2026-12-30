@@ -5,7 +5,7 @@
 
 \subsection{Đối chiếu với mục tiêu}
 
-Bảng~\ref{tab:eval} đối chiếu toàn bộ các mục tiêu kỹ thuật đặt ra của Đề tài 84 với bằng chứng kiểm chứng thu được từ Python, mô phỏng Vivado XSim~2025.2 và đo kiểm thực tế trên bo mạch Digilent Arty A7-35T.
+Bảng~\ref{tab:eval} đối chiếu đầy đủ cả sáu mục tiêu kỹ thuật (a--f) đặt ra của Đề tài 84 với bằng chứng kiểm chứng thu được từ Python, mô phỏng Vivado XSim~2025.2 và đo kiểm thực tế trên bo mạch Digilent Arty A7-35T.
 
 \begin{table}[H]
 \centering
@@ -14,37 +14,38 @@ Bảng~\ref{tab:eval} đối chiếu toàn bộ các mục tiêu kỹ thuật đ
 \toprule
 \textbf{Mục tiêu đề ra} & \textbf{Bằng chứng xác minh (Python, XSim \& Arty A7-35T)} & \textbf{Trạng thái} \\
 \midrule
-Huấn luyện CART \texttt{int8} ($\le 15$ nút, sâu $\le 4$) & \texttt{train\_and\_export.py}: Iris 13 nút (98,67\,\%), Wine 15 nút (98,31\,\%), khớp Golden 328/328 (100\,\%) & Hoàn thành \\
-Lõi \texttt{dtree\_core} + bảo vệ \texttt{IDX\_OOB}/\texttt{MAX\_DEPTH} & XSim \texttt{tb\_dtree\_core}: 13/13 PASS (0 lỗi); tự kiểm tra phần cứng đạt trên Arty A7-35T & Hoàn thành \\
-Giao diện AXI4-Lite \& Custom IP \texttt{dtree\_ip:1.0} & XSim \texttt{tb\_dtree\_axi\_ip}: đủ 3 kiểu bắt tay, \texttt{WSTRB}, 150/150 Iris + nạp nóng 178/178 Wine & Hoàn thành \\
-Tích hợp MicroBlaze SoC, tài nguyên \& định thời & \texttt{dtree\_ip\_0}: 511\,LUT, 662\,FF, 0\,BRAM, 0\,DSP (6\,mW); SoC: 2.260\,LUT, WNS = $+1{,}966$\,ns, 0,204\,W & Hoàn thành \\
-Thực nghiệm \& đối chuẩn trên Arty A7-35T & \texttt{COM13}: khớp 328/328 (100\,\%), tăng tốc 2,63$\times$ (Iris) / 2,87$\times$ (Wine), lõi $>116\times$, nạp nóng \& \texttt{SW/BTN/LD} đạt & Hoàn thành \\
+a. Huấn luyện CART \texttt{int8} ($\le 15$ nút, sâu $\le 4$) & \texttt{train\_and\_export.py}: Iris 13 nút (Test 93,33\,\%, Full 98,67\,\%), Wine 15 nút (Test 91,67\,\%, Full 98,31\,\%), khớp Golden 328/328 & Hoàn thành \\
+b. Lõi \texttt{dtree\_core} + bảo vệ \texttt{IDX\_OOB}/\texttt{MAX\_DEPTH} & XSim \texttt{tb\_dtree\_core}: 13/13 PASS (0 lỗi, 1.026\,ns); tự kiểm tra phần cứng đạt trên Arty A7-35T & Hoàn thành \\
+c. Giao diện AXI4-Lite \& Custom IP \texttt{dtree\_ip:1.0} & XSim \texttt{tb\_dtree\_axi\_ip}: đủ 3 kiểu bắt tay, \texttt{WSTRB}, 150/150 Iris + nạp nóng 178/178 Wine (0 lỗi) & Hoàn thành \\
+d. Tích hợp MicroBlaze SoC, tài nguyên \& định thời & \texttt{dtree\_ip\_0}: 511\,LUT, 662\,FF, 0\,BRAM, 0\,DSP (ước lượng 6\,mW); SoC: 2.260\,LUT, WNS = $+1{,}966$\,ns, ước lượng 0,204\,W & Hoàn thành \\
+e. Firmware Vitis, công cụ PC \& nạp nóng UART & \texttt{dtree\_app.elf} (27.728\,B / 21,2\,\% BRAM), trình đơn 1--5, nạp nóng qua \texttt{serial\_demo.py} và trình diễn \texttt{SW/BTN/LD} đạt & Hoàn thành \\
+f. Kiểm chứng nhất quán 3 tầng trên Arty A7-35T & Khớp bit 328/328 (100\,\%) qua Python--XSim--Kit (\texttt{COM13}); tăng tốc hệ thống 2,63$\times$ (Iris) / 2,87$\times$ (Wine), tỉ số tham chiếu lõi 117,1$\times$ / 116,1$\times$ & Hoàn thành \\
 \bottomrule
 \end{tabularx}
-\caption{Đối chiếu mức độ hoàn thành so với mục tiêu ban đầu của Đề tài 84}
+\caption{Đối chiếu mức độ hoàn thành so với 6 mục tiêu ban đầu (a--f) của Đề tài 84}
 \label{tab:eval}
 \end{table}
 
 \subsection{Hạn chế của thiết kế hiện tại}
 
 \begin{enumerate}
-  \item \textbf{Chi phí giao dịch bus AXI4-Lite giới hạn hệ số tăng tốc mức hệ thống:} Dù lõi \texttt{dtree\_core} chỉ mất 3,39--3,73 chu kỳ/mẫu và nhanh hơn trên $116\times$ so với phần mềm thuần C, việc MicroBlaze phải ghi từng thanh ghi \texttt{FEAT\_0}, \texttt{FEAT\_1}, \texttt{CTRL} rồi vòng hỏi \texttt{STATUS} và đọc \texttt{RESULT} cho từng mẫu khiến tổng thời gian tăng lên 151 chu kỳ/mẫu, giới hạn hệ số tăng tốc thực đo ở mức 2,63--2,87$\times$.
-  \item \textbf{Giới hạn dung lượng bảng nút và số chiều đặc trưng:} Kiến trúc hiện cố định ở 15 nút, độ sâu tối đa 4 và 8 đặc trưng \texttt{int8} theo đúng yêu cầu đặc tả của Đề tài 84; các bài toán nhiều chiều hơn hoặc cần cây sâu hơn đòi hỏi mở rộng độ rộng trường địa chỉ nút và bổ sung thêm thanh ghi đặc trưng.
-  \item \textbf{Mô hình đơn cây dễ quá khớp trên dữ liệu phức tạp:} Cây quyết định đơn đạt độ chính xác cao trên Iris ở mức 98,67\,\% và Wine ở mức 98,31\,\%, nhưng chưa khai thác được sức mạnh tổng quát hóa của tập hợp nhiều cây như Random Forest hay Gradient Boosted Trees.
-  \item \textbf{Cảnh báo DRC trên bản bitstream cũ và \texttt{TIMING-18} cho I/O chậm:} Bản bitstream thực đo ban đầu còn 1 cảnh báo \texttt{CFGBVS-1}, nhưng cả \texttt{CFGBVS} và \texttt{CONFIG\_VOLTAGE} đã được bổ sung đầy đủ vào \nolinkurl{constraints/arty_a7_35t.xdc} cho các lần biên dịch sau. Ngoài ra, 15 chân I/O tốc độ chậm gồm \texttt{SW}, \texttt{BTN}, \texttt{LED}, \texttt{UART} và \texttt{reset} vẫn còn cảnh báo \texttt{TIMING-18} do chưa gắn \texttt{set\_false\_path}, hoàn toàn không ảnh hưởng hoạt động hệ thống.
+  \item \textbf{Chi phí giao dịch bus AXI4-Lite và điều kiện đo giới hạn hệ số tăng tốc mức hệ thống:} Dù lõi \texttt{dtree\_core} chỉ mất 3,39--3,73 chu kỳ duyệt (\texttt{S\_TRAVERSE}) mỗi mẫu, việc MicroBlaze phải ghi từng thanh ghi \texttt{FEAT\_0}, \texttt{FEAT\_1}, \texttt{CTRL} rồi vòng hỏi \texttt{STATUS} và đọc \texttt{RESULT} cho từng mẫu khiến tổng vòng đo tăng lên 151 chu kỳ/mẫu (đã bao gồm thêm lệnh đối chiếu kết quả trong vòng đo HW của \texttt{main.c}), giới hạn hệ số tăng tốc thực đo ở mức 2,63--2,87$\times$.
+  \item \textbf{Giới hạn dung lượng bảng nút, số chiều đặc trưng và độ rộng hiển thị LED:} Kiến trúc hiện cố định ở 15 nút, độ sâu tối đa 4 và 8 đặc trưng \texttt{int8} theo đúng đặc tả của Đề tài 84 (tập UCI Wine phải chọn thủ công 8/13 đặc trưng). Ngoài ra, cổng \texttt{led\_out[3:0]} chỉ hiển thị trực tiếp 3 bit thấp của nhãn lớp (\texttt{0..7}) dù thanh ghi \texttt{RESULT[3:0]} hỗ trợ 16 lớp, và giao diện AXI4-Lite hiện trả \texttt{BRESP = OKAY} (không phát \texttt{SLVERR}) khi phần mềm ghi thanh ghi dữ liệu lúc lõi đang \texttt{BUSY = 1}.
+  \item \textbf{Mô hình đơn cây và phạm vi đánh giá thực nghiệm:} Cây quyết định đơn đạt độ chính xác tập kiểm thử 93,33\,\% trên Iris (30 mẫu test) và 91,67\,\% trên Wine (36 mẫu test) với một phép chia đơn \texttt{seed=42} (chưa chạy kiểm chứng chéo $k$-fold), chưa khai thác khả năng tổng quát hóa của mô hình tập hợp như Random Forest. Bên cạnh đó, công suất tiêu thụ (0,204\,W toàn SoC, 6\,mW cho \texttt{dtree\_ip\_0}) là giá trị ước lượng từ Vivado Power Report ở mức tin cậy \texttt{Low} chứ chưa đo trực tiếp dòng điện trên bo mạch thật.
+  \item \textbf{Cảnh báo DRC trên bản bitstream cũ và \texttt{TIMING-18} cho I/O chậm:} Bản bitstream thực đo ban đầu còn 1 cảnh báo \texttt{CFGBVS-1}, nhưng cả \texttt{CFGBVS} và \texttt{CONFIG\_VOLTAGE} đã được bổ sung đầy đủ vào \nolinkurl{constraints/arty_a7_35t.xdc} cho các lần biên dịch sau. Ngoài ra, 15 chân I/O tốc độ chậm gồm \texttt{SW}, \texttt{BTN}, \texttt{LED}, \texttt{UART} và \texttt{reset} vẫn còn cảnh báo \texttt{TIMING-18} do chưa gắn \texttt{set\_false\_path}, không ảnh hưởng đến hoạt động của hệ thống.
 \end{enumerate}
 
 \subsection{Hướng phát triển}
 
 \begin{itemize}
-  \item \textbf{Bổ sung giao diện AXI4-Stream kết hợp DMA:} Cho phép đẩy liên tục luồng mẫu đặc trưng trực tiếp vào lõi \texttt{dtree\_core} theo đường ống không qua vòng hỏi từng mẫu của CPU, mở khóa hệ số tăng tốc thực tế tiến sát giới hạn phần cứng trên $100\times$.
+  \item \textbf{Kết hợp giao diện AXI4-Stream/DMA với kiến trúc đường ống (pipeline) theo tầng cây:} Nếu chỉ thay giao diện AXI4-Lite bằng AXI4-Stream và DMA nhưng giữ nguyên FSM tuần tự hiện tại (trung bình 5,39--5,73 chu kỳ/mẫu kể cả \texttt{S\_IDLE} và \texttt{S\_FINISH}), trần hệ số tăng tốc ước tính đạt khoảng 74--76$\times$. Khi kết hợp thêm kỹ thuật ống dẫn 4 tầng nút đạt thông lượng 1 mẫu/chu kỳ, hệ thống mới có thể khai thác hệ số tăng tốc trên $100\times$ cho các tác vụ xử lý theo lô lớn.
   \item \textbf{Mở rộng thành bộ tăng tốc Rừng ngẫu nhiên:} Tận dụng hơn 89\,\% tài nguyên LUT/FF còn trống trên Artix-7 35T để nhân bản song song $M$ lõi \texttt{dtree\_core} kết hợp khối biểu quyết đa số ở đầu ra, đồng thời có thể khai thác 90 khối DSP48E1 chưa sử dụng cho khâu tiền xử lý hoặc chuẩn hóa đặc trưng phần cứng.
-  \item \textbf{Lưu trữ cấu hình mô hình bền vững trên QSPI Flash:} Cho phép hệ thống tự khởi động và nạp sẵn bảng nút đã huấn luyện khi cấp nguồn độc lập mà không cần kết nối PC.
+  \item \textbf{Bổ sung phản hồi lỗi giao thức và lưu trữ cấu hình trên QSPI Flash:} Nâng cấp \texttt{dtree\_axi\_lite} để trả \texttt{SLVERR} khi ghi lúc \texttt{BUSY=1}, mở rộng testbench với kịch bản backpressure \texttt{BREADY}/\texttt{RREADY}, và lưu bảng nút trên QSPI Flash để hệ thống tự nạp mô hình khi cấp nguồn độc lập.
 \end{itemize}
 
 \subsection{Kết luận}
 
-Đề tài 84 đã hoàn thành trọn vẹn chuỗi đồng thiết kế phần cứng -- phần mềm cho khối IP suy luận cây quyết định số nguyên \texttt{int8} mang tên \texttt{dtree\_ip} trên kit FPGA Digilent Arty A7-35T. Kết quả kiểm chứng đạt độ nhất quán tuyệt đối qua ba tầng từ huấn luyện lượng tử hóa trên Python khớp 328/328 mẫu với Golden Model đến mô phỏng RTL trên Vivado XSim~2025.2 đạt 13/13 ca đơn vị lõi, 150/150 mẫu Iris và 178/178 mẫu Wine nạp nóng với 0 lỗi. Sau tổng hợp và đặt mạch, khối \texttt{dtree\_ip\_0} chỉ chiếm 511\,LUT, 662\,FF, 0\,BRAM, 0\,DSP và tiêu thụ 6\,mW, còn toàn hệ thống SoC đóng định thời với $\text{WNS} = +1{,}966$\,ns và tổng công suất 0,204\,W. Trên bo mạch thật qua cổng \texttt{COM13}, hệ thống khớp 100\,\% toàn bộ 328 mẫu, tăng tốc 2,63$\times$--2,87$\times$ ở mức hệ thống và trên $116\times$ ở mức lõi, đồng thời hỗ trợ nạp nóng mô hình qua UART và trình diễn trực quan trên \texttt{SW/BTN/LD}.
+Đề tài 84 đã hoàn thành chuỗi đồng thiết kế phần cứng -- phần mềm cho khối IP suy luận cây quyết định số nguyên \texttt{int8} mang tên \texttt{dtree\_ip} trên kit FPGA Digilent Arty A7-35T. Thiết kế đạt độ nhất quán từng bit qua ba tầng kiểm chứng từ huấn luyện lượng tử hóa trên Python (độ chính xác tập kiểm thử 93,33\,\% trên Iris và 91,67\,\% trên Wine; khớp Golden Model 328/328 mẫu), mô phỏng RTL trên Vivado XSim~2025.2 (13/13 ca đơn vị lõi, 150/150 mẫu Iris và 178/178 mẫu Wine nạp nóng với 0 lỗi) cho đến thực nghiệm trên phần cứng. Sau tổng hợp và đặt mạch, khối \texttt{dtree\_ip\_0} chiếm 511\,LUT, 662\,FF, 0\,BRAM, 0\,DSP với công suất động ước lượng 6\,mW, còn toàn hệ thống SoC đóng định thời ở 100\,MHz với $\text{WNS} = +1{,}966$\,ns và tổng công suất ước lượng 0,204\,W (Vivado Power Report, \texttt{Confidence: Low}). Trên bo mạch thật qua cổng \texttt{COM13}, hệ thống khớp 100\,\% toàn bộ 328 mẫu, đạt hệ số tăng tốc thực đo mức hệ thống 2,63$\times$--2,87$\times$ (tỉ số tham chiếu lõi 117,1$\times$ / 116,1$\times$), đồng thời hỗ trợ nạp nóng mô hình qua UART và trình diễn trực quan trên \texttt{SW/BTN/LD}.
 
 \subsection{Tài nguyên mã nguồn và video trình diễn}
 

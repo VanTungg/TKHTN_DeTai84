@@ -10,7 +10,7 @@ Hệ thống vận hành theo 4 lớp đồng bộ từ huấn luyện ngoại t
 
 | Thành phần | Triển khai thực tế trong dự án |
 | :--- | :--- |
-| **Huấn luyện & Golden Model (PC)** | Python 3.14 với `train_and_export.py`, `hw_golden_model.py` và `datasets.py`: chuẩn hóa tuyến tính đặc trưng sang `int8` (`[-128, 127]`), huấn luyện CART Gini trực tiếp trên miền nguyên với `max_depth=4` và `max_leaf_nodes=8` ($\le 15$ nút) để triệt tiêu sai số lượng tử hóa. Hỗ trợ **UCI Iris** gồm 150 mẫu, 4 đặc trưng và **UCI Wine** gồm 178 mẫu, 8 đặc trưng. |
+| **Huấn luyện & Golden Model (PC)** | Python 3.14 với `train_and_export.py`, `hw_golden_model.py` và `datasets.py`: chuẩn hóa tuyến tính đặc trưng sang `int8` (`[-128, 127]`), tự cài đặt huấn luyện CART Gini best-first trực tiếp trên miền nguyên với `max_depth=4` và `max_leaf_nodes=8` ($\le 15$ nút) để đồng nhất bit giữa mô hình và phần cứng. Hỗ trợ **UCI Iris** gồm 150 mẫu, 4 đặc trưng và **UCI Wine** gồm 178 mẫu, 8/13 đặc trưng chọn lọc. |
 | **Khối IP `dtree_ip_v1_0` (RTL)** | Verilog-2001 gồm `dtree_core.v`, `dtree_axi_lite.v` và `dtree_ip.v`, đóng gói thành `xilinx.com:user:dtree_ip:1.0`: lưu bảng 15 nút 32-bit bằng thanh ghi FF (`0 BRAM`, `0 DSP`), đọc tổ hợp 0 chu kỳ, duyệt 1 nút/chu kỳ qua Mux 8:1 và bộ so sánh bù hai `$signed(sel_feat) <= $signed(cur_thresh)`. Tích hợp bảo vệ vượt biên `ERR_IDX_OOB`, chống vòng lặp `ERR_MAX_DEPTH`, khóa ghi khi `BUSY=1`, giao diện AXI4-Lite tách độc lập kênh `AW`/`W`, hỗ trợ `WSTRB[3:0]` và mã `VERSION = 0x44540084`. |
 | **MicroBlaze SoC (Vivado 2025.2)** | Xung nhịp `100 MHz` từ `clk_wiz_0`, `128 KB` Local BRAM tại `0x0000_0000`, `dtree_ip_0` tại `0x0002_0000`, `axi_gpio_0` tại `0x4000_0000` kết nối `SW0..3` và `BTN0..3`, `axi_uartlite_0` tại `0x4060_0000` (115200 8N1) và `axi_timer_0` tại `0x41C0_0000`. |
 | **Firmware & PC CLI (Vitis 2025.2)** | Bare-metal C gồm `dtree_driver.h/.c`, `main.c` và `dtree_models.h`: tự kiểm chứng khi khởi động qua `VERSION`, biên `-128/-127`, vòng lặp và vượt biên; đối chuẩn HW vs SW bằng `AXI Timer`; phục vụ trình đơn UART `1..5`, trình diễn `SW/BTN/LD` và nạp nóng bảng 15 nút qua `serial_demo.py`. |
@@ -30,7 +30,7 @@ Hệ thống vận hành theo 4 lớp đồng bộ từ huấn luyện ngoại t
 ### Ánh xạ chân Arty A7-35T (`constraints/arty_a7_35t.xdc`, `LVCMOS33`)
 
 - **USB-UART (115200 8N1):** `A9` (`RX`), `D10` (`TX`)
-- **Công tắc `SW0..SW3`:** `A8, C11, C10, A10` (chọn chỉ số mẫu `0..15`)
+- **Công tắc `SW0..SW3`:** `A8, C11, C10, A10` (tham số `sw_idx` $0..15$, ánh xạ `(sw_idx*9)%150` trên Iris và `(sw_idx*11)%178` trên Wine)
 - **Nút nhấn `BTN0..BTN3`:** `D9, C9, B9, B8` (`BTN0`: chạy suy luận, `BTN1`: đổi mô hình Iris $\leftrightarrow$ Wine)
 - **LED kết quả `LD4..LD7`:** `H5, J5, T9, T10` (`{done & ~err, class_out[2:0]}`)
 
@@ -51,17 +51,17 @@ Hệ thống vận hành theo 4 lớp đồng bộ từ huấn luyện ngoại t
 
 - **Đóng gói & Tổng hợp độc lập (`dtree_ip`):** `516 LUT`, `659 FF`, `0 Latch`, `0 BRAM`, `0 DSP`.
 - **Sau đặt mạch toàn SoC (`xc7a35ticsg324-1L`):**
-  - Riêng `dtree_ip_0`: **511 LUT** (`2,46%`), **662 FF** (`1,59%`), **0 BRAM**, **0 DSP**, công suất động **6 mW**.
+  - Riêng `dtree_ip_0`: **511 LUT** (`2,46%`), **662 FF** (`1,59%`), **0 BRAM**, **0 DSP**, công suất động ước lượng **6 mW** (Vivado Power Report, `Confidence: Low`).
   - Toàn SoC (`design_1_wrapper`): **2.260 LUT** (`10,87%`), **2.320 FF** (`5,58%`), **32 RAMB36** (`64,00%` — 128 KB Local BRAM), **0 DSP**, `4.239/4.239` net định tuyến (`0` lỗi).
-  - Định thời & Công suất @ `100 MHz`: **WNS = +1,966 ns**, **WHS = +0,028 ns**, **WPWS = +3,000 ns** (`0/7.876` điểm vi phạm, $F_{\max} \approx 124{,}5\text{ MHz}$); tổng công suất **0,204 W** ($T_j = 26{,}0\,^\circ\text{C}$).
-- **Kích thước Firmware (`dtree_app.elf`):** `.text = 23.728 B`, `.data = 412 B`, `.bss = 3.492 B`, tổng **27.632 byte** ($\approx 27{,}0\text{ KB}$, chiếm `21,1%` Local BRAM).
+  - Định thời & Công suất ước lượng @ `100 MHz`: **WNS = +1,966 ns**, **WHS = +0,028 ns**, **WPWS = +3,000 ns** (`0/7.876` điểm vi phạm, $F_{\max} \approx 124{,}5\text{ MHz}$); tổng công suất ước lượng **0,204 W** ($T_j = 26{,}0\,^\circ\text{C}$, `Confidence: Low`).
+- **Kích thước Firmware (`dtree_app.elf`):** `.text = 23.828 B`, `.data = 408 B`, `.bss = 3.492 B`, tổng **27.728 byte** ($\approx 27{,}1\text{ KB}$, chiếm `21,2%` Local BRAM).
 
 ### 2.3. Đo kiểm thực tế trên Kit Arty A7-35T (`COM13`, `AXI Timer` 100 MHz)
 
-| Bộ dữ liệu | Khớp Golden (HW & SW) | Độ chính xác | Độ trễ lõi `dtree_ip` | Tổng HW (CPU+AXI) | Tổng SW (thuần C) | Hệ số tăng tốc (Hệ thống / Lõi) |
+| Bộ dữ liệu | Khớp Golden (HW & SW) | Độ chính xác (Test / Full) | Độ trễ lõi `dtree_ip` (`S_TRAVERSE`) | Tổng HW (CPU+AXI) | Tổng SW (thuần C) | Tăng tốc HT / Tỉ số tham chiếu lõi |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **UCI Iris (150 mẫu, 4 ĐT)** | 150/150 (100%) | 148/150 (98,66%) | 3,39 cyc (~33 ns) | 22.665 cyc (151/mẫu) | 59.699 cyc (397/mẫu) | **2,63×** / **117,1×** |
-| **UCI Wine (178 mẫu, 8 ĐT)** | 178/178 (100%) | 175/178 (98,31%) | 3,73 cyc (~37 ns) | 26.893 cyc (151/mẫu) | 77.136 cyc (433/mẫu) | **2,87×** / **116,1×** |
+| **UCI Iris (150 mẫu, 4 ĐT)** | 150/150 (100%) | 93,33% / 98,66% (148/150) | 3,39 cyc (~33 ns) | 22.665 cyc (151/mẫu) | 59.699 cyc (397/mẫu) | **2,63×** / 117,1× |
+| **UCI Wine (178 mẫu, 8 ĐT)** | 178/178 (100%) | 91,67% / 98,31% (175/178) | 3,73 cyc (~37 ns) | 26.893 cyc (151/mẫu) | 77.136 cyc (433/mẫu) | **2,87×** / 116,1× |
 
 ### 2.4. Video trình diễn, Hình ảnh bằng chứng & Báo cáo
 

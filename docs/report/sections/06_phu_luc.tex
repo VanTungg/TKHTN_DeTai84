@@ -22,6 +22,8 @@ Khối \texttt{dtree\_ip} sử dụng không gian địa chỉ 7\,bit (\texttt{0
 \texttt{0x40..0x78} & \texttt{NODE\_MEM[0..14]} & R/W & \texttt{0x0000\_0000} & Cửa sổ ánh xạ trực tiếp 15 nút 32-bit (\texttt{0x40 + 4*i}; khóa ghi khi \texttt{BUSY=1}) \\
 \bottomrule
 \end{tabularx}
+\par\vspace{3pt}
+\parbox{\textwidth}{\scriptsize\textit{Ghi chú: Giao dịch ghi vào \texttt{FEAT\_0}, \texttt{FEAT\_1}, \texttt{NODE\_MEM} khi \texttt{BUSY=1} hoặc vào địa chỉ chưa ánh xạ bị bỏ qua ở tầng thanh ghi nhưng slave vẫn trả \texttt{BRESP = OKAY} (\texttt{2'b00}); thao tác đọc ở địa chỉ chưa ánh xạ trả về \texttt{32'd0} với \texttt{RRESP = OKAY}.}}
 \caption{Bản đồ thanh ghi AXI4-Lite của khối \texttt{dtree\_ip}}
 \label{tab:app_regmap}
 \end{table}
@@ -45,7 +47,7 @@ Khối \texttt{dtree\_ip} sử dụng không gian địa chỉ 7\,bit (\texttt{0
   & \texttt{[4:3]} & \texttt{ERR\_CODE} & RO & \texttt{2'b00}: Không lỗi; \texttt{2'b01}: \texttt{IDX\_OOB} ($\ge 15$); \texttt{2'b10}: \texttt{MAX\_DEPTH} (vòng lặp) \\
 \midrule
 \multirow{4}{*}{\texttt{RESULT (0x10)}}
-  & \texttt{[3:0]} & \texttt{CLASS} & RO & Nhãn lớp dự đoán ($0..15$); bằng \texttt{0} khi \texttt{ERR = 1} \\
+  & \texttt{[3:0]} & \texttt{CLASS} & RO & Nhãn lớp dự đoán ($0..15$); bằng \texttt{0} khi \texttt{ERR = 1} (cổng \texttt{led\_out[2:0]} hiển thị 3 bit thấp cho lớp $0..7$) \\
   & \texttt{[6:4]} & \texttt{STEPS} & RO & Số phép so sánh đã thực hiện ($0..4$) \\
   & \texttt{[11:8]} & \texttt{LEAF\_IDX} & RO & Chỉ số nút lá dừng ($0..14$, hoặc \texttt{15} khi \texttt{IDX\_OOB}) \\
   & \texttt{[19:16]} & \texttt{CYCLES} & RO & Số chu kỳ xử lý của lõi \texttt{dtree\_core} ($1..5$ chu kỳ) \\
@@ -89,5 +91,3 @@ vivado -mode batch -source .\scripts\build_soc.tcl
 python .\python\serial_demo.py --port COM13 --upload-model wine
 \end{lstlisting}
 \end{enumerate}
-
-\noindent\textit{Ghi chú: Toàn bộ mã nguồn RTL Verilog-2001 (\texttt{dtree\_core.v}, \texttt{dtree\_axi\_lite.v}, \texttt{dtree\_ip.v}), testbench XSim, kịch bản Tcl Vivado/Vitis, trình điều khiển bare-metal C và công cụ Python được lưu trữ đầy đủ tại kho GitHub của đề tài: \url{https://github.com/VanTungg/TKHTN_DeTai84}.}
